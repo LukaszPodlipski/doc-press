@@ -1,10 +1,7 @@
 <template>
   <UFooter>
     <template #left>
-      <p>
-        © {{ new Date().getFullYear() }} DocPress. Treści mają charakter edukacyjny i nie zastępują
-        konsultacji z lekarzem.
-      </p>
+      <p>© {{ new Date().getFullYear() }} DocPress.</p>
     </template>
   </UFooter>
 </template>
