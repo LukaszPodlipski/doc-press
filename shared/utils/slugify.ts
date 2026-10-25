@@ -16,7 +16,7 @@ export function slugify(input: string): string {
     .toLowerCase()
     .replace(/[ąćęłńóśźż]/g, (char) => POLISH_CHARS[char] ?? char)
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
 }

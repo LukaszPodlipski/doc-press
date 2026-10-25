@@ -22,20 +22,11 @@ coverage
 test-results
 playwright-report
 
-# Claude Code (lokalne ustawienia)
-.claude/settings.local.json
-
 # OS / IDE
 .DS_Store
 .idea
 .vscode/*
 !.vscode/extensions.json
 
-# Agent Configuration
-CLAUDE.md
-AGENTS.md
-.agents/
-.claude/
-# Playwright MCP / E2E auth state
-.playwright-mcp/
+# E2E auth state
 tests/e2e/.auth/

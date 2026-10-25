@@ -13,7 +13,17 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  // Public pages are rendered on the server (SEO, NFR1); the panel is an SPA.
+  colorMode: {
+    preference: 'light',
+  },
+
+  fonts: {
+    defaults: {
+      weights: [400, 500, 600, 700],
+      subsets: ['latin', 'latin-ext'],
+    },
+  },
+
   routeRules: {
     '/panel/**': { ssr: false },
   },

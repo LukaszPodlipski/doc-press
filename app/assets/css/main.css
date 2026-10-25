@@ -1,2 +1,54 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
+
+@theme static {
+  --font-sans: 'Public Sans', sans-serif;
+  --font-serif: 'Brygada 1918', Georgia, serif;
+}
+
+:root,
+.light {
+  --ui-primary: var(--ui-color-primary-700);
+  --ui-success: var(--ui-color-success-700);
+  --ui-bg: oklch(0.988 0.004 195);
+  --ui-bg-muted: oklch(0.968 0.008 195);
+  --ui-bg-elevated: oklch(0.948 0.01 195);
+  --ui-border: oklch(0.9 0.012 200);
+  --ui-text-muted: var(--ui-color-neutral-600);
+  --ui-text-toned: var(--ui-color-neutral-700);
+  --ui-text: var(--ui-color-neutral-800);
+}
+
+.dark {
+  --ui-primary: var(--ui-color-primary-400);
+  --ui-success: var(--ui-color-success-400);
+  --ui-bg: oklch(0.19 0.012 195);
+  --ui-bg-muted: oklch(0.23 0.014 195);
+  --ui-bg-elevated: oklch(0.26 0.016 195);
+  --ui-border: oklch(0.32 0.016 195);
+  --ui-text-muted: var(--ui-color-neutral-300);
+  --ui-text-toned: var(--ui-color-neutral-200);
+  --ui-text: var(--ui-color-neutral-100);
+}
+
+@layer base {
+  html {
+    caret-color: var(--ui-primary);
+    scrollbar-color: var(--ui-border-accented) transparent;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--ui-primary) 22%, transparent);
+    color: var(--ui-text-highlighted);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 3px;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+}
