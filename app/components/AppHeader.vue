@@ -2,6 +2,13 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 const route = useRoute()
+const { loggedIn } = useUserSession()
+
+const account = computed(() =>
+  loggedIn.value
+    ? { label: 'Panel', icon: 'i-lucide-layout-dashboard', to: '/panel' }
+    : { label: 'Zaloguj', icon: 'i-lucide-log-in', to: '/login' },
+)
 
 const items = computed<NavigationMenuItem[]>(() => [
   { label: 'Artykuły', to: '/articles', active: route.path.startsWith('/articles') },
@@ -22,27 +29,13 @@ const items = computed<NavigationMenuItem[]>(() => [
 
     <template #right>
       <UColorModeButton size="lg" />
-      <UButton
-        label="Zaloguj"
-        icon="i-lucide-log-in"
-        color="neutral"
-        variant="ghost"
-        to="/panel"
-        class="hidden sm:inline-flex"
-      />
+      <UButton v-bind="account" color="neutral" variant="ghost" class="hidden sm:inline-flex" />
     </template>
 
     <template #body>
       <UNavigationMenu :items="items" orientation="vertical" class="-mx-2.5" />
       <USeparator class="my-4" />
-      <UButton
-        label="Zaloguj"
-        icon="i-lucide-log-in"
-        color="neutral"
-        variant="subtle"
-        to="/panel"
-        block
-      />
+      <UButton v-bind="account" color="neutral" variant="subtle" block />
     </template>
   </UHeader>
 </template>
