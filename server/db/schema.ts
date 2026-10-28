@@ -12,8 +12,9 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { ROLES } from '../../shared/utils/roles'
 
-export const role = pgEnum('role', ['admin', 'doctor', 'reviewer'])
+export const role = pgEnum('role', ROLES)
 export const articleStatus = pgEnum('article_status', [
   'draft',
   'in_review',

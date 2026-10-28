@@ -31,6 +31,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     databaseUrl: '',
     migrateOnStart: false,
+    session: {
+      maxAge: 60 * 60 * 8,
+    },
     s3: {
       endpoint: '',
       region: 'us-east-1',
