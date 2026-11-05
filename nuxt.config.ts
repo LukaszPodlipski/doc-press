@@ -43,6 +43,14 @@ export default defineNuxtConfig({
     },
   },
 
+  nitro: {
+    typescript: {
+      tsConfig: {
+        include: ['../tests/server/**/*'],
+      },
+    },
+  },
+
   eslint: {
     config: {
       stylistic: false,

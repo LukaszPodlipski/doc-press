@@ -12,16 +12,12 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { ARTICLE_STATUSES, REVIEW_DECISIONS } from '../../shared/utils/article-workflow'
 import { ROLES } from '../../shared/utils/roles'
 
 export const role = pgEnum('role', ROLES)
-export const articleStatus = pgEnum('article_status', [
-  'draft',
-  'in_review',
-  'rejected',
-  'published',
-])
-export const reviewDecision = pgEnum('review_decision', ['approved', 'rejected'])
+export const articleStatus = pgEnum('article_status', ARTICLE_STATUSES)
+export const reviewDecision = pgEnum('review_decision', REVIEW_DECISIONS)
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 const updatedAt = () =>
