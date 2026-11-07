@@ -177,12 +177,15 @@ describe('reviewArticle', () => {
     ).rejects.toMatchObject({ statusCode: 403 })
   })
 
-  it('NFR4: an admin cannot approve either', async () => {
+  it('FR3: an admin can approve too and the review is recorded under the admin', async () => {
     const article = await createArticle('doctor', 'in_review')
 
-    await expect(
-      reviewArticle(actors.admin, article.id, { decision: 'approved' }),
-    ).rejects.toMatchObject({ statusCode: 403 })
+    const { article: updated, review } = await reviewArticle(actors.admin, article.id, {
+      decision: 'approved',
+    })
+
+    expect(updated.status).toBe('published')
+    expect(review.reviewerId).toBe(actors.admin.id)
   })
 
   it.each(['draft', 'rejected', 'published'] as const)(

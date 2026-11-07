@@ -44,6 +44,12 @@ describe('article workflow transitions', () => {
     expect(availableActions('reviewer', 'draft')).toEqual([])
     expect(availableActions('reviewer', 'in_review')).toEqual(['approve', 'reject'])
     expect(availableActions('doctor', 'in_review')).toEqual([])
-    expect(availableActions('admin', 'in_review')).toEqual([])
+    expect(availableActions('admin', 'draft')).toEqual([])
+  })
+
+  it('FR3: an admin reviews like a reviewer', () => {
+    for (const status of ARTICLE_STATUSES) {
+      expect(availableActions('admin', status)).toEqual(availableActions('reviewer', status))
+    }
   })
 })

@@ -8,13 +8,15 @@ export type ReviewDecision = (typeof REVIEW_DECISIONS)[number]
 
 export type WorkflowAction = 'submit' | 'approve' | 'reject'
 
+export const REVIEWER_ROLES = ['reviewer', 'admin'] as const satisfies readonly Role[]
+
 const TRANSITIONS: Record<
   WorkflowAction,
-  { role: Role; from: ArticleStatus[]; to: ArticleStatus }
+  { roles: readonly Role[]; from: ArticleStatus[]; to: ArticleStatus }
 > = {
-  submit: { role: 'doctor', from: ['draft', 'rejected'], to: 'in_review' },
-  approve: { role: 'reviewer', from: ['in_review'], to: 'published' },
-  reject: { role: 'reviewer', from: ['in_review'], to: 'rejected' },
+  submit: { roles: ['doctor'], from: ['draft', 'rejected'], to: 'in_review' },
+  approve: { roles: REVIEWER_ROLES, from: ['in_review'], to: 'published' },
+  reject: { roles: REVIEWER_ROLES, from: ['in_review'], to: 'rejected' },
 }
 
 export const EDITABLE_STATUSES: readonly ArticleStatus[] = ['draft', 'rejected']
@@ -23,8 +25,8 @@ export function isEditable(status: ArticleStatus) {
   return EDITABLE_STATUSES.includes(status)
 }
 
-export function actionRole(action: WorkflowAction): Role {
-  return TRANSITIONS[action].role
+export function canPerform(role: Role, action: WorkflowAction) {
+  return TRANSITIONS[action].roles.includes(role)
 }
 
 export function nextStatus(status: ArticleStatus, action: WorkflowAction): ArticleStatus | null {
@@ -34,7 +36,7 @@ export function nextStatus(status: ArticleStatus, action: WorkflowAction): Artic
 
 export function availableActions(role: Role, status: ArticleStatus): WorkflowAction[] {
   return (Object.keys(TRANSITIONS) as WorkflowAction[]).filter(
-    (action) => TRANSITIONS[action].role === role && nextStatus(status, action) !== null,
+    (action) => canPerform(role, action) && nextStatus(status, action) !== null,
   )
 }
 

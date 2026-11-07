@@ -2,8 +2,8 @@ import type { User } from '#auth-utils'
 import { eq } from 'drizzle-orm'
 import type { ReviewDecisionInput } from '../../shared/schemas/review'
 import {
-  actionRole,
   nextStatus,
+  canPerform,
   type ArticleStatus,
   type WorkflowAction,
 } from '../../shared/utils/article-workflow'
@@ -12,10 +12,10 @@ import { articles, reviews } from '../db/schema'
 import { lockArticle, lockOwnArticle } from './article.service'
 
 function assertRole(actor: User, action: WorkflowAction) {
-  if (actor.role !== actionRole(action)) {
+  if (!canPerform(actor.role, action)) {
     throw createError({
       statusCode: 403,
-      statusMessage: `Only a ${actionRole(action)} can ${action}`,
+      statusMessage: `A ${actor.role} cannot ${action}`,
     })
   }
 }
