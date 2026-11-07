@@ -101,6 +101,16 @@ describe('review queue', () => {
 
     expect((await api('reviewer', 'GET', `/reviews/${draft.id}`)).status).toBe(404)
   })
+
+  it.each([
+    ['rejected', { decision: 'rejected', comment: 'Za krótki.' }],
+    ['published', { decision: 'approved' }],
+  ] as const)('FR3: an article leaves the review view once it is %s', async (_, decision) => {
+    const article = await submittedArticle()
+    await decide('reviewer', article.id, decision)
+
+    expect((await api('reviewer', 'GET', `/reviews/${article.id}`)).status).toBe(404)
+  })
 })
 
 describe('review decisions', () => {
@@ -149,6 +159,30 @@ describe('review decisions', () => {
     expect(await storedStatus(draft.id)).toBe('draft')
   })
 
+  it('NFR4: a published article cannot be pulled back by a rejection', async () => {
+    const article = await submittedArticle()
+    await decide('reviewer', article.id, { decision: 'approved' })
+
+    const response = await decide('reviewer', article.id, {
+      decision: 'rejected',
+      comment: 'Jednak nie.',
+    })
+
+    expect(response.status).toBe(409)
+    expect(await storedStatus(article.id)).toBe('published')
+    expect(await db.$count(schema.reviews, eq(schema.reviews.articleId, article.id))).toBe(1)
+  })
+
+  it.each([{ decision: 'published' }, {}])(
+    'FR3: an unknown decision %o is refused',
+    async (body) => {
+      const article = await submittedArticle()
+
+      expect((await decide('reviewer', article.id, body)).status).toBe(422)
+      expect(await storedStatus(article.id)).toBe('in_review')
+    },
+  )
+
   it('FR3: an admin can review too', async () => {
     const article = await submittedArticle()
 
@@ -176,6 +210,7 @@ describe('access', () => {
     const article = await submittedArticle()
 
     expect((await api(null, 'GET', '/reviews')).status).toBe(401)
+    expect((await api(null, 'GET', `/reviews/${article.id}`)).status).toBe(401)
     expect((await decide(null, article.id, { decision: 'approved' })).status).toBe(401)
   })
 })

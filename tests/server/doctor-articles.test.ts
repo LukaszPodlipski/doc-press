@@ -54,6 +54,20 @@ async function createDraft(account: DemoAccount = 'doctor', input = draftInput()
   return article
 }
 
+function byIdStatuses(account: DemoAccount | null, id: string) {
+  return Promise.all([
+    api(account, 'GET', `/${id}`),
+    api(account, 'PUT', `/${id}`, draftInput()),
+    api(account, 'DELETE', `/${id}`),
+    api(account, 'POST', `/${id}/submit`),
+  ]).then((responses) => responses.map((response) => response.status))
+}
+
+async function storedStatus(id: string) {
+  const article = await db.query.articles.findFirst({ where: eq(schema.articles.id, id) })
+  return article!.status
+}
+
 async function setStatus(id: string, status: ArticleStatus) {
   await db.update(schema.articles).set({ status }).where(eq(schema.articles.id, id))
 }
@@ -95,6 +109,41 @@ describe('creating drafts', () => {
       'categoryId',
       'title',
     ])
+  })
+
+  it('NFR4: status, author, slug and publication date cannot be set from the body', async () => {
+    const otherUser = await db.query.users.findFirst({
+      where: eq(schema.users.email, demoAccounts.otherDoctor.email),
+    })
+    const otherProfile = await db.query.doctorProfiles.findFirst({
+      columns: { id: true },
+      where: eq(schema.doctorProfiles.userId, otherUser!.id),
+    })
+    const forged = {
+      status: 'published',
+      publishedAt: new Date().toISOString(),
+      doctorId: otherProfile!.id,
+      slug: 'podrobiony-slug',
+    }
+
+    const article = await createDraft('doctor', { ...draftInput(), ...forged })
+
+    expect(article).toMatchObject({ status: 'draft', publishedAt: null })
+    expect(article.doctorId).not.toBe(forged.doctorId)
+    expect(article.slug).not.toBe(forged.slug)
+
+    const response = await api('doctor', 'PUT', `/${article.id}`, {
+      ...draftInput('Tytuł po edycji'),
+      ...forged,
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      status: 'draft',
+      publishedAt: null,
+      doctorId: article.doctorId,
+      slug: expect.stringMatching(/^tytul-po-edycji/),
+    })
   })
 
   it.each([
@@ -230,28 +279,28 @@ describe('access', () => {
   it("NFR3: a doctor cannot read, edit, delete or submit another doctor's article", async () => {
     const article = await createDraft('otherDoctor')
 
-    const statuses = await Promise.all([
-      api('doctor', 'GET', `/${article.id}`),
-      api('doctor', 'PUT', `/${article.id}`, draftInput()),
-      api('doctor', 'DELETE', `/${article.id}`),
-      api('doctor', 'POST', `/${article.id}/submit`),
-    ]).then((responses) => responses.map((response) => response.status))
-
-    expect(statuses).toEqual([403, 403, 403, 403])
-    const stored = await db.query.articles.findFirst({ where: eq(schema.articles.id, article.id) })
-    expect(stored!.status).toBe('draft')
+    expect(await byIdStatuses('doctor', article.id)).toEqual([403, 403, 403, 403])
+    expect(await storedStatus(article.id)).toBe('draft')
   })
 
   it.each(['reviewer', 'admin'] as const)(
     'NFR3: %s cannot use the doctor endpoints',
     async (account) => {
+      const article = await createDraft()
+
       expect((await api(account, 'GET', '')).status).toBe(403)
       expect((await api(account, 'POST', '', draftInput())).status).toBe(403)
+      expect(await byIdStatuses(account, article.id)).toEqual([403, 403, 403, 403])
+      expect(await storedStatus(article.id)).toBe('draft')
     },
   )
 
   it('NFR2: without a session the endpoints answer 401', async () => {
+    const article = await createDraft()
+
     expect((await api(null, 'GET', '')).status).toBe(401)
     expect((await api(null, 'POST', '', draftInput())).status).toBe(401)
+    expect(await byIdStatuses(null, article.id)).toEqual([401, 401, 401, 401])
+    expect(await storedStatus(article.id)).toBe('draft')
   })
 })

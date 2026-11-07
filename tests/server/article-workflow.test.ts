@@ -188,14 +188,23 @@ describe('reviewArticle', () => {
     expect(review.reviewerId).toBe(actors.admin.id)
   })
 
-  it.each(['draft', 'rejected', 'published'] as const)(
-    'NFR4: an article in %s cannot be approved without going through review',
-    async (status) => {
+  it.each([
+    ['draft', 'approved'],
+    ['rejected', 'approved'],
+    ['published', 'approved'],
+    ['draft', 'rejected'],
+    ['rejected', 'rejected'],
+    ['published', 'rejected'],
+  ] as const)(
+    'NFR4: an article in %s cannot be %s without going through review',
+    async (status, decision) => {
       const article = await createArticle('doctor', status)
+      const input =
+        decision === 'approved' ? { decision } : { decision, comment: 'Brakuje źródeł.' }
 
-      await expect(
-        reviewArticle(actors.reviewer, article.id, { decision: 'approved' }),
-      ).rejects.toMatchObject({ statusCode: 409 })
+      await expect(reviewArticle(actors.reviewer, article.id, input)).rejects.toMatchObject({
+        statusCode: 409,
+      })
       expect(await reviewsOf(article.id)).toEqual([])
     },
   )
