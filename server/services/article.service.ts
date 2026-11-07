@@ -1,0 +1,174 @@
+import type { User } from '#auth-utils'
+import { and, asc, desc, eq, inArray, like, ne } from 'drizzle-orm'
+import type { ArticleInput } from '../../shared/schemas/article'
+import { isEditable } from '../../shared/utils/article-workflow'
+import { slugify } from '../../shared/utils/slugify'
+import { useDb, type Db, type Tx } from '../db'
+import {
+  articleCategories,
+  articleTagLinks,
+  articleTags,
+  articles,
+  doctorProfiles,
+  reviews,
+} from '../db/schema'
+
+async function doctorProfileId(db: Db | Tx, actor: User) {
+  const profile = await db.query.doctorProfiles.findFirst({
+    columns: { id: true },
+    where: eq(doctorProfiles.userId, actor.id),
+  })
+  if (!profile) {
+    throw createError({ statusCode: 403, statusMessage: 'Only a doctor has articles' })
+  }
+  return profile.id
+}
+
+export async function lockArticle(tx: Tx, id: string) {
+  const [article] = await tx.select().from(articles).where(eq(articles.id, id)).for('update')
+  if (!article) {
+    throw createError({ statusCode: 404, statusMessage: 'Article not found' })
+  }
+  return article
+}
+
+export async function lockOwnArticle(tx: Tx, actor: User, id: string) {
+  const article = await lockArticle(tx, id)
+  if (article.doctorId !== (await doctorProfileId(tx, actor))) {
+    throw createError({ statusCode: 403, statusMessage: 'Not your article' })
+  }
+  return article
+}
+
+async function uniqueSlug(tx: Tx, title: string, articleId?: string) {
+  const base = slugify(title) || 'artykul'
+  const rows = await tx
+    .select({ slug: articles.slug })
+    .from(articles)
+    .where(and(like(articles.slug, `${base}%`), articleId ? ne(articles.id, articleId) : undefined))
+  const taken = new Set(rows.map((row) => row.slug))
+
+  let slug = base
+  for (let n = 2; taken.has(slug); n++) {
+    slug = `${base}-${n}`
+  }
+  return slug
+}
+
+async function assertReferencesExist(tx: Tx, { categoryId, tagIds }: ArticleInput) {
+  const category = await tx.query.articleCategories.findFirst({
+    columns: { id: true },
+    where: eq(articleCategories.id, categoryId),
+  })
+  const tagCount = tagIds.length ? await tx.$count(articleTags, inArray(articleTags.id, tagIds)) : 0
+  if (!category || tagCount !== tagIds.length) {
+    throw createError({ statusCode: 422, statusMessage: 'Unknown category or tag' })
+  }
+}
+
+async function replaceTags(tx: Tx, articleId: string, tagIds: string[]) {
+  await tx.delete(articleTagLinks).where(eq(articleTagLinks.articleId, articleId))
+  if (tagIds.length) {
+    await tx.insert(articleTagLinks).values(tagIds.map((tagId) => ({ articleId, tagId })))
+  }
+}
+
+export async function listOwnArticles(actor: User) {
+  const db = useDb()
+  return db.query.articles.findMany({
+    columns: {
+      id: true,
+      title: true,
+      slug: true,
+      status: true,
+      updatedAt: true,
+      publishedAt: true,
+    },
+    with: { category: { columns: { id: true, name: true } } },
+    where: eq(articles.doctorId, await doctorProfileId(db, actor)),
+    orderBy: desc(articles.updatedAt),
+  })
+}
+
+export async function getOwnArticle(actor: User, id: string) {
+  const db = useDb()
+  const article = await db.query.articles.findFirst({
+    where: eq(articles.id, id),
+    with: {
+      category: { columns: { id: true, name: true } },
+      tags: { with: { tag: { columns: { id: true, name: true } } } },
+      reviews: {
+        columns: { decision: true, comment: true, createdAt: true },
+        orderBy: asc(reviews.createdAt),
+      },
+    },
+  })
+  if (!article) {
+    throw createError({ statusCode: 404, statusMessage: 'Article not found' })
+  }
+  if (article.doctorId !== (await doctorProfileId(db, actor))) {
+    throw createError({ statusCode: 403, statusMessage: 'Not your article' })
+  }
+
+  const { tags, ...rest } = article
+  return { ...rest, tags: tags.map(({ tag }) => tag) }
+}
+
+export async function createDraft(actor: User, input: ArticleInput) {
+  const id = await useDb().transaction(async (tx) => {
+    const doctorId = await doctorProfileId(tx, actor)
+    await assertReferencesExist(tx, input)
+
+    const [article] = await tx
+      .insert(articles)
+      .values({
+        doctorId,
+        categoryId: input.categoryId,
+        title: input.title,
+        slug: await uniqueSlug(tx, input.title),
+        content: input.content,
+      })
+      .returning({ id: articles.id })
+    await replaceTags(tx, article!.id, input.tagIds)
+    return article!.id
+  })
+  return getOwnArticle(actor, id)
+}
+
+export async function updateDraft(actor: User, id: string, input: ArticleInput) {
+  await useDb().transaction(async (tx) => {
+    const article = await lockOwnArticle(tx, actor, id)
+    if (!isEditable(article.status)) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: `Cannot edit an article in ${article.status}`,
+      })
+    }
+    await assertReferencesExist(tx, input)
+
+    await tx
+      .update(articles)
+      .set({
+        categoryId: input.categoryId,
+        title: input.title,
+        slug: input.title === article.title ? article.slug : await uniqueSlug(tx, input.title, id),
+        content: input.content,
+      })
+      .where(eq(articles.id, id))
+    await replaceTags(tx, id, input.tagIds)
+  })
+  return getOwnArticle(actor, id)
+}
+
+export async function deleteDraft(actor: User, id: string) {
+  await useDb().transaction(async (tx) => {
+    const article = await lockOwnArticle(tx, actor, id)
+    if (article.status !== 'draft') {
+      throw createError({
+        statusCode: 409,
+        statusMessage: `Cannot delete an article in ${article.status}`,
+      })
+    }
+    await tx.delete(articles).where(eq(articles.id, id))
+  })
+}

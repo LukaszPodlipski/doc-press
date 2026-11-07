@@ -8,9 +8,8 @@ import {
   type WorkflowAction,
 } from '../../shared/utils/article-workflow'
 import { useDb } from '../db'
-import { articles, doctorProfiles, reviews } from '../db/schema'
-
-type Tx = Parameters<Parameters<ReturnType<typeof useDb>['transaction']>[0]>[0]
+import { articles, reviews } from '../db/schema'
+import { lockArticle, lockOwnArticle } from './article.service'
 
 function assertRole(actor: User, action: WorkflowAction) {
   if (actor.role !== actionRole(action)) {
@@ -32,27 +31,11 @@ function targetStatus(status: ArticleStatus, action: WorkflowAction) {
   return next
 }
 
-// lock: two reviewers deciding at once must not both pass the status check
-async function lockArticle(tx: Tx, id: string) {
-  const [article] = await tx.select().from(articles).where(eq(articles.id, id)).for('update')
-  if (!article) {
-    throw createError({ statusCode: 404, statusMessage: 'Article not found' })
-  }
-  return article
-}
-
 export async function submitForReview(actor: User, articleId: string) {
   assertRole(actor, 'submit')
 
   return useDb().transaction(async (tx) => {
-    const article = await lockArticle(tx, articleId)
-    const profile = await tx.query.doctorProfiles.findFirst({
-      columns: { id: true },
-      where: eq(doctorProfiles.userId, actor.id),
-    })
-    if (article.doctorId !== profile?.id) {
-      throw createError({ statusCode: 403, statusMessage: 'Not your article' })
-    }
+    const article = await lockOwnArticle(tx, actor, articleId)
 
     const [updated] = await tx
       .update(articles)

@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import type { z } from 'zod'
+import { z } from 'zod'
 
 export async function readBodyWith<T extends z.ZodType>(
   event: H3Event,
@@ -12,6 +12,14 @@ export async function readBodyWith<T extends z.ZodType>(
       statusMessage: 'Validation failed',
       data: { issues: result.error.issues },
     })
+  }
+  return result.data
+}
+
+export function readIdParam(event: H3Event) {
+  const result = z.uuid().safeParse(getRouterParam(event, 'id'))
+  if (!result.success) {
+    throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }
   return result.data
 }

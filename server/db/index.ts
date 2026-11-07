@@ -5,6 +5,9 @@ import * as schema from './schema'
 let client: ReturnType<typeof postgres> | undefined
 let instance: ReturnType<typeof drizzle<typeof schema>> | undefined
 
+export type Db = ReturnType<typeof useDb>
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+
 export function useDb() {
   if (!instance) {
     const { databaseUrl } = useRuntimeConfig()
