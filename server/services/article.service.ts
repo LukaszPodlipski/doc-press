@@ -90,11 +90,11 @@ export async function listOwnArticles(actor: User) {
   })
 }
 
-export async function getOwnArticle(actor: User, id: string) {
-  const db = useDb()
-  const article = await db.query.articles.findFirst({
+export async function findArticleDetails(id: string) {
+  const article = await useDb().query.articles.findFirst({
     where: eq(articles.id, id),
     with: {
+      doctor: { columns: { id: true, firstName: true, lastName: true, title: true } },
       category: { columns: { id: true, name: true } },
       tags: { with: { tag: { columns: { id: true, name: true } } } },
       reviews: {
@@ -106,12 +106,17 @@ export async function getOwnArticle(actor: User, id: string) {
   if (!article) {
     throw createError({ statusCode: 404, statusMessage: 'Article not found' })
   }
-  if (article.doctorId !== (await doctorProfileId(db, actor))) {
-    throw createError({ statusCode: 403, statusMessage: 'Not your article' })
-  }
 
   const { tags, ...rest } = article
   return { ...rest, tags: tags.map(({ tag }) => tag) }
+}
+
+export async function getOwnArticle(actor: User, id: string) {
+  const article = await findArticleDetails(id)
+  if (article.doctorId !== (await doctorProfileId(useDb(), actor))) {
+    throw createError({ statusCode: 403, statusMessage: 'Not your article' })
+  }
+  return article
 }
 
 export async function createDraft(actor: User, input: ArticleInput) {

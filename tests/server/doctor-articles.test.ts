@@ -1,26 +1,17 @@
 import { fileURLToPath } from 'node:url'
-import { fetch, setup } from '@nuxt/test-utils/e2e'
+import { setup } from '@nuxt/test-utils/e2e'
 import { eq, inArray } from 'drizzle-orm'
-import { drizzle } from 'drizzle-orm/postgres-js'
-import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { DEMO_PASSWORD, demoAccounts, type DemoAccount } from '../../shared/demo-accounts'
+import { demoAccounts, type DemoAccount } from '../../shared/demo-accounts'
 import type { ArticleStatus } from '../../shared/utils/article-workflow'
-import * as schema from '../../server/db/schema'
-
-try {
-  process.loadEnvFile()
-} catch {
-  // no .env file: rely on the environment
-}
+import { articleBody, connectDb, login, request, schema } from './helpers'
 
 await setup({
   rootDir: fileURLToPath(new URL('../..', import.meta.url)),
   server: true,
 })
 
-const client = postgres(process.env.NUXT_DATABASE_URL!, { max: 2, onnotice: () => {} })
-const db = drizzle(client, { schema, casing: 'snake_case' })
+const { db, close } = connectDb()
 
 const cookies = {} as Record<DemoAccount, string>
 let categoryIds: string[]
@@ -29,15 +20,7 @@ const created: string[] = []
 
 beforeAll(async () => {
   for (const account of ['doctor', 'otherDoctor', 'reviewer', 'admin'] as const) {
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: demoAccounts[account].email, password: DEMO_PASSWORD }),
-    })
-    cookies[account] = response.headers
-      .getSetCookie()
-      .find((cookie) => cookie.startsWith('nuxt-session='))!
-      .split(';')[0]!
+    cookies[account] = await login(demoAccounts[account].email)
   }
   categoryIds = (
     await db.query.articleCategories.findMany({ columns: { id: true }, limit: 2 })
@@ -52,30 +35,15 @@ afterAll(async () => {
     await db.delete(schema.reviews).where(inArray(schema.reviews.articleId, created))
     await db.delete(schema.articles).where(inArray(schema.articles.id, created))
   }
-  await client.end()
+  await close()
 })
 
 function api(account: DemoAccount | null, method: string, path: string, body?: unknown) {
-  return fetch(`/api/panel/articles${path}`, {
-    method,
-    headers: {
-      ...(account && { cookie: cookies[account] }),
-      ...(body !== undefined && { 'content-type': 'application/json' }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  return request(account && cookies[account], method, `/api/panel/articles${path}`, body)
 }
 
 function draftInput(title = 'Jak mierzyć ciśnienie w domu') {
-  return {
-    title,
-    categoryId: categoryIds[0],
-    tagIds: [tagIds[0], tagIds[1]],
-    content: {
-      type: 'doc',
-      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Usiądź i odpocznij.' }] }],
-    },
-  }
+  return articleBody(title, categoryIds[0]!, [tagIds[0]!, tagIds[1]!])
 }
 
 async function createDraft(account: DemoAccount = 'doctor', input = draftInput()) {
