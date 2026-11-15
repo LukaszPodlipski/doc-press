@@ -16,7 +16,7 @@ defineProps<{
     :size="size"
     :ui="{
       root: 'shrink-0 bg-primary/10 ring-1 ring-primary/20',
-      fallback: 'font-serif font-semibold text-primary',
+      fallback: 'font-serif font-semibold text-(--ui-color-primary-800)',
     }"
   />
 </template>

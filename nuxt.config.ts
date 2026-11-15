@@ -48,6 +48,7 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    compressPublicAssets: true,
     typescript: {
       tsConfig: {
         include: ['../tests/server/**/*'],
