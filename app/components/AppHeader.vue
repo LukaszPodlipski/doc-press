@@ -28,7 +28,6 @@ const items = computed<NavigationMenuItem[]>(() => [
     <UNavigationMenu :items="items" variant="link" :ui="{ link: 'text-base' }" />
 
     <template #right>
-      <UColorModeButton size="lg" />
       <UButton v-bind="account" color="neutral" variant="ghost" class="hidden sm:inline-flex" />
     </template>
 
