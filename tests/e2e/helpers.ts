@@ -17,8 +17,8 @@ export async function fillLoginForm(page: Page, email: string, password = DEMO_P
 export async function login(page: Page, account: DemoAccount) {
   await gotoHydrated(page, '/login')
   await fillLoginForm(page, demoAccounts[account].email)
-  await page.waitForURL('/panel')
-  await expect(page.getByText('Zalogowano jako')).toBeVisible()
+  await page.waitForURL(demoAccounts[account].role === 'doctor' ? '/panel/articles' : '/panel')
+  await expect(page.getByRole('button', { name: 'Wyloguj się' })).toBeVisible()
 }
 
 declare global {

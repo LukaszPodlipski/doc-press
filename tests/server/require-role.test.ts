@@ -63,4 +63,16 @@ describe('requireRole', () => {
       .find((header) => header.startsWith('nuxt-session='))
     expect(cleared?.split(';')[0]).toBe('nuxt-session=')
   })
+
+  it('FR7: the session endpoint stops reporting a deactivated or changed account', async () => {
+    await updateUser({ role: 'reviewer', isActive: true })
+    const cookie = await login(email)
+
+    await updateUser({ role: 'doctor' })
+    const changed = await request(cookie, 'GET', '/api/_auth/session')
+    expect((await changed.json()).user).toMatchObject({ role: 'doctor' })
+
+    await updateUser({ isActive: false })
+    expect((await request(cookie, 'GET', '/api/_auth/session')).status).toBe(401)
+  })
 })

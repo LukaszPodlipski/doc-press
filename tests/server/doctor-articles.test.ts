@@ -189,6 +189,10 @@ describe('reading own articles', () => {
       status: 'rejected',
       reviews: [{ decision: 'rejected', comment: 'Dodaj normy dla osób starszych.' }],
     })
+    const list: { id: string }[] = await (await api('doctor', 'GET', '')).json()
+    expect(list.find(({ id }) => id === article.id)).toMatchObject({
+      lastReview: { decision: 'rejected', comment: 'Dodaj normy dla osób starszych.' },
+    })
   })
 
   it.each([crypto.randomUUID(), 'not-a-uuid'])('FR1: an unknown id %s gives 404', async (id) => {

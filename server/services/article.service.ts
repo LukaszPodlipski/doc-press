@@ -75,7 +75,7 @@ async function replaceTags(tx: Tx, articleId: string, tagIds: string[]) {
 
 export async function listOwnArticles(actor: User) {
   const db = useDb()
-  return db.query.articles.findMany({
+  const rows = await db.query.articles.findMany({
     columns: {
       id: true,
       title: true,
@@ -84,10 +84,18 @@ export async function listOwnArticles(actor: User) {
       updatedAt: true,
       publishedAt: true,
     },
-    with: { category: { columns: { id: true, name: true } } },
+    with: {
+      category: { columns: { id: true, name: true } },
+      reviews: {
+        columns: { decision: true, comment: true, createdAt: true },
+        orderBy: desc(reviews.createdAt),
+        limit: 1,
+      },
+    },
     where: eq(articles.doctorId, await doctorProfileId(db, actor)),
     orderBy: desc(articles.updatedAt),
   })
+  return rows.map(({ reviews, ...article }) => ({ ...article, lastReview: reviews[0] ?? null }))
 }
 
 export async function findArticleDetails(id: string) {

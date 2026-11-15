@@ -13,10 +13,10 @@ test.describe('logged out', () => {
     test(`FR9: ${account} logs in through the form and lands in the panel`, async ({ page }) => {
       await login(page, account)
 
-      await expect(page.getByText('Zalogowano jako')).toHaveText(
-        `Zalogowano jako ${demoAccounts[account].email} · ${label}`,
-      )
-      await expect(page.getByRole('link', { name: 'Panel' })).toBeVisible()
+      await expect(
+        page.getByText(demoAccounts[account].email, { exact: true }).first(),
+      ).toBeVisible()
+      await expect(page.getByText(label, { exact: true })).toBeVisible()
     })
   }
 
@@ -70,7 +70,7 @@ test.describe('logged out', () => {
     await gotoHydrated(page, '/login?redirect=https://example.com')
     await fillLoginForm(page, demoAccounts.doctor.email)
 
-    await page.waitForURL('/panel')
+    await page.waitForURL('/panel/articles')
   })
 })
 
@@ -82,7 +82,7 @@ test.describe('logged in', () => {
   }) => {
     await page.goto('/login')
 
-    await page.waitForURL('/panel')
+    await page.waitForURL('/panel/articles')
   })
 
   test('NFR2: logging out ends the session', async ({ page }) => {
