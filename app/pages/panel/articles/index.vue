@@ -128,7 +128,11 @@ function ask(action: 'submit' | 'delete', article: Article) {
 <template>
   <UDashboardPanel id="doctor-articles">
     <template #header>
-      <UDashboardNavbar title="Moje artykuły" :ui="{ title: 'font-serif text-xl' }" />
+      <UDashboardNavbar title="Moje artykuły" :ui="{ title: 'font-serif text-xl' }">
+        <template #right>
+          <UButton to="/panel/articles/new" label="Nowy artykuł" icon="i-lucide-plus" />
+        </template>
+      </UDashboardNavbar>
     </template>
 
     <template #body>
@@ -174,7 +178,12 @@ function ask(action: 'submit' | 'delete', article: Article) {
                 <h2
                   class="mt-2 font-serif text-xl leading-snug font-semibold text-balance break-words text-highlighted"
                 >
-                  {{ bindShortWords(article.title) }}
+                  <NuxtLink
+                    :to="`/panel/articles/${article.id}`"
+                    class="rounded-xs hover:underline"
+                  >
+                    {{ bindShortWords(article.title) }}
+                  </NuxtLink>
                 </h2>
                 <p class="mt-1 text-muted">{{ article.category.name }}</p>
 

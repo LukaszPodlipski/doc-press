@@ -24,8 +24,12 @@ export default defineNuxtConfig({
     },
   },
 
-  routeRules: {
-    '/panel/**': { ssr: false },
+  experimental: {
+    defaults: {
+      nuxtLink: {
+        prefetchOn: { visibility: false, interaction: true },
+      },
+    },
   },
 
   runtimeConfig: {

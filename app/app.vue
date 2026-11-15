@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { pl } from '@nuxt/ui/locale'
+
 useHead({
   htmlAttrs: { lang: 'pl' },
   link: [
@@ -16,7 +18,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <UApp>
+  <UApp :locale="pl">
     <NuxtLoadingIndicator />
     <NuxtLayout>
       <NuxtPage />

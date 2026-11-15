@@ -111,6 +111,32 @@ describe('creating drafts', () => {
     ])
   })
 
+  it.each([
+    ['a node the editor cannot produce', { type: 'image', attrs: { src: '/x.png' } }],
+    [
+      'a javascript link',
+      {
+        type: 'paragraph',
+        content: [
+          {
+            type: 'text',
+            text: 'kliknij',
+            marks: [{ type: 'link', attrs: { href: 'javascript:alert(1)' } }],
+          },
+        ],
+      },
+    ],
+  ])('FR1, NFR2: content with %s is refused', async (_, node) => {
+    const response = await api('doctor', 'POST', '', {
+      ...draftInput(),
+      content: { type: 'doc', content: [node] },
+    })
+
+    expect(response.status).toBe(422)
+    const { data } = await response.json()
+    expect(data.issues.map((issue: { path: string[] }) => issue.path[0])).toEqual(['content'])
+  })
+
   it('NFR4: status, author, slug and publication date cannot be set from the body', async () => {
     const otherUser = await db.query.users.findFirst({
       where: eq(schema.users.email, demoAccounts.otherDoctor.email),
