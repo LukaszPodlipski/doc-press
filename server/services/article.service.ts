@@ -1,5 +1,5 @@
 import type { User } from '#auth-utils'
-import { and, asc, desc, eq, inArray, like, ne } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, like, ne, type SQL } from 'drizzle-orm'
 import type { ArticleInput } from '../../shared/schemas/article'
 import { isEditable } from '../../shared/utils/article-workflow'
 import { slugify } from '../../shared/utils/slugify'
@@ -73,9 +73,10 @@ async function replaceTags(tx: Tx, articleId: string, tagIds: string[]) {
   }
 }
 
-export async function listOwnArticles(actor: User) {
-  const db = useDb()
-  const rows = await db.query.articles.findMany({
+const doctorColumns = { id: true, firstName: true, lastName: true, title: true } as const
+
+async function listArticles(where?: SQL) {
+  const rows = await useDb().query.articles.findMany({
     columns: {
       id: true,
       title: true,
@@ -85,6 +86,7 @@ export async function listOwnArticles(actor: User) {
       publishedAt: true,
     },
     with: {
+      doctor: { columns: doctorColumns },
       category: { columns: { id: true, name: true } },
       reviews: {
         columns: { decision: true, comment: true, createdAt: true },
@@ -92,17 +94,25 @@ export async function listOwnArticles(actor: User) {
         limit: 1,
       },
     },
-    where: eq(articles.doctorId, await doctorProfileId(db, actor)),
+    where,
     orderBy: desc(articles.updatedAt),
   })
   return rows.map(({ reviews, ...article }) => ({ ...article, lastReview: reviews[0] ?? null }))
+}
+
+export async function listOwnArticles(actor: User) {
+  return listArticles(eq(articles.doctorId, await doctorProfileId(useDb(), actor)))
+}
+
+export function listAllArticles() {
+  return listArticles()
 }
 
 export async function findArticleDetails(id: string) {
   const article = await useDb().query.articles.findFirst({
     where: eq(articles.id, id),
     with: {
-      doctor: { columns: { id: true, firstName: true, lastName: true, title: true } },
+      doctor: { columns: doctorColumns },
       category: { columns: { id: true, name: true } },
       tags: { with: { tag: { columns: { id: true, name: true } } } },
       reviews: {
@@ -148,6 +158,22 @@ export async function createDraft(actor: User, input: ArticleInput) {
   return getOwnArticle(actor, id)
 }
 
+async function saveArticle(tx: Tx, article: typeof articles.$inferSelect, input: ArticleInput) {
+  await assertReferencesExist(tx, input)
+
+  const keepSlug = input.title === article.title || article.status === 'published'
+  await tx
+    .update(articles)
+    .set({
+      categoryId: input.categoryId,
+      title: input.title,
+      slug: keepSlug ? article.slug : await uniqueSlug(tx, input.title, article.id),
+      content: input.content,
+    })
+    .where(eq(articles.id, article.id))
+  await replaceTags(tx, article.id, input.tagIds)
+}
+
 export async function updateDraft(actor: User, id: string, input: ArticleInput) {
   await useDb().transaction(async (tx) => {
     const article = await lockOwnArticle(tx, actor, id)
@@ -157,20 +183,14 @@ export async function updateDraft(actor: User, id: string, input: ArticleInput) 
         statusMessage: `Cannot edit an article in ${article.status}`,
       })
     }
-    await assertReferencesExist(tx, input)
-
-    await tx
-      .update(articles)
-      .set({
-        categoryId: input.categoryId,
-        title: input.title,
-        slug: input.title === article.title ? article.slug : await uniqueSlug(tx, input.title, id),
-        content: input.content,
-      })
-      .where(eq(articles.id, id))
-    await replaceTags(tx, id, input.tagIds)
+    await saveArticle(tx, article, input)
   })
   return getOwnArticle(actor, id)
+}
+
+export async function updateAnyArticle(id: string, input: ArticleInput) {
+  await useDb().transaction(async (tx) => saveArticle(tx, await lockArticle(tx, id), input))
+  return findArticleDetails(id)
 }
 
 export async function deleteDraft(actor: User, id: string) {

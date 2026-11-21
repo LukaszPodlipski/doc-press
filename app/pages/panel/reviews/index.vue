@@ -31,15 +31,11 @@ const {
         </div>
 
         <template v-else>
-          <p class="border-b border-default pb-4 text-toned">
-            {{
-              queue.length
-                ? 'Najdłużej czekające artykuły są na górze.'
-                : 'Żaden artykuł nie czeka teraz na recenzję.'
-            }}
+          <p v-if="!queue.length" class="border-b border-default pb-4 text-toned">
+            Żaden artykuł nie czeka teraz na recenzję.
           </p>
 
-          <ul v-if="queue.length" aria-label="Artykuły do recenzji" class="divide-y divide-default">
+          <ul v-else aria-label="Artykuły do recenzji" class="divide-y divide-default">
             <li v-for="article in queue" :key="article.id" class="py-5">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span class="text-sm text-muted">
