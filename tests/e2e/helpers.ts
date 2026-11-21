@@ -38,7 +38,7 @@ async function ok(response: Promise<APIResponse>) {
 }
 
 export async function createArticle(
-  status: 'draft' | 'in_review' | 'rejected' | 'resubmitted' = 'draft',
+  status: 'draft' | 'in_review' | 'rejected' | 'resubmitted' | 'published' = 'draft',
 ) {
   const title = `E2E ${crypto.randomUUID().slice(0, 8)} badanie kontrolne`
   const doctor = await apiAs('doctor')
@@ -69,6 +69,11 @@ export async function createArticle(
     await reviewer.dispose()
   }
   if (status === 'resubmitted') await ok(doctor.post(`/api/panel/articles/${id}/submit`))
+  if (status === 'published') {
+    const reviewer = await apiAs('reviewer')
+    await ok(reviewer.post(`/api/panel/reviews/${id}/decision`, { data: { decision: 'approved' } }))
+    await reviewer.dispose()
+  }
   await doctor.dispose()
   return { id: id as string, title }
 }

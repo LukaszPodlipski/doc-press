@@ -7,6 +7,8 @@ definePageMeta({ layout: 'panel', roles: ['reviewer', 'admin'] })
 type Decision = ReviewDecisionInput['decision']
 
 const id = useRoute().params.id as string
+const { user } = useUserSession()
+const listPath = computed(() => PANEL_HOME[user.value!.role])
 const toast = useToast()
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
 const formatDate = (value: string) => dateFormat.format(new Date(value))
@@ -68,14 +70,14 @@ async function sendDecision(event: FormSubmitEvent<ReviewDecisionInput>) {
     })
     open.value = false
     await refreshNuxtData('review-queue')
-    await navigateTo('/panel/reviews')
+    await navigateTo(listPath.value)
   } catch (failure) {
     const conflict = (failure as { statusCode?: number }).statusCode === 409
     toast.add({ ...failureMessage(failure), color: 'error', icon: 'i-lucide-circle-alert' })
     open.value = false
     if (conflict) {
       await refreshNuxtData('review-queue')
-      await navigateTo('/panel/reviews')
+      await navigateTo(listPath.value)
     }
   } finally {
     sending.value = false
@@ -89,11 +91,11 @@ async function sendDecision(event: FormSubmitEvent<ReviewDecisionInput>) {
       <UDashboardNavbar title="Recenzja" :ui="{ title: 'font-serif text-xl max-sm:sr-only' }">
         <template #leading>
           <UButton
-            to="/panel/reviews"
+            :to="listPath"
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            aria-label="Wróć do listy artykułów do recenzji"
+            aria-label="Wróć do listy artykułów"
           />
         </template>
         <template v-if="article" #right>
@@ -119,7 +121,7 @@ async function sendDecision(event: FormSubmitEvent<ReviewDecisionInput>) {
               : 'Nie udało się wczytać artykułu.'
           }}
         </p>
-        <UButton to="/panel/reviews" label="Wróć do listy" color="neutral" variant="outline" />
+        <UButton :to="listPath" label="Wróć do listy" color="neutral" variant="outline" />
       </div>
 
       <ArticlePreview v-else :article="article">

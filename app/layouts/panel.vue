@@ -2,7 +2,7 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 const { user, clear } = useUserSession()
-const reviewer = computed(() => !!user.value && canPerform(user.value.role, 'approve'))
+const reviewer = computed(() => user.value?.role === 'reviewer')
 
 const { data: queue } = useFetch('/api/panel/reviews', {
   key: 'review-queue',
@@ -10,9 +10,14 @@ const { data: queue } = useFetch('/api/panel/reviews', {
   immediate: reviewer.value,
 })
 
-const items = computed<NavigationMenuItem[]>(() =>
-  reviewer.value
-    ? [
+const route = useRoute()
+
+function roleLinks() {
+  switch (user.value?.role) {
+    case 'admin':
+      return [{ label: 'Artykuły', icon: 'i-lucide-files', to: '/panel/admin/articles' }]
+    case 'reviewer':
+      return [
         {
           label: 'Do recenzji',
           icon: 'i-lucide-inbox',
@@ -20,7 +25,13 @@ const items = computed<NavigationMenuItem[]>(() =>
           badge: queue.value.length || undefined,
         },
       ]
-    : [{ label: 'Moje artykuły', icon: 'i-lucide-file-text', to: '/panel/articles' }],
+    default:
+      return [{ label: 'Moje artykuły', icon: 'i-lucide-file-text', to: '/panel/articles' }]
+  }
+}
+
+const items = computed<NavigationMenuItem[]>(() =>
+  roleLinks().map((link) => ({ ...link, active: route.path.startsWith(link.to) })),
 )
 
 async function logout() {

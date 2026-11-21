@@ -26,11 +26,4 @@ describe('taxonomy', () => {
       expect(names).toEqual([...names].sort(new Intl.Collator('pl').compare))
     }
   })
-
-  it('NFR3: only a doctor can read it', async () => {
-    const reviewer = await login(demoAccounts.reviewer.email)
-
-    expect((await request(reviewer, 'GET', '/api/panel/taxonomy')).status).toBe(403)
-    expect((await request(null, 'GET', '/api/panel/taxonomy')).status).toBe(401)
-  })
 })

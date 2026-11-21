@@ -80,21 +80,6 @@ test.describe('reviewer', () => {
   })
 })
 
-test.describe('admin', () => {
-  test.use({ storageState: storageStatePath('admin') })
-
-  test('FR3: an admin reviews articles like a reviewer', async ({ page }) => {
-    const { title } = await createArticle('in_review')
-
-    await openFromQueue(page, title)
-    await page.getByRole('button', { name: 'Zatwierdź', exact: true }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Zatwierdź i opublikuj' }).click()
-
-    await expect(page.getByText('Opublikowano artykuł', { exact: true })).toBeVisible()
-    await expect(queued(page, title)).toHaveCount(0)
-  })
-})
-
 test.describe('doctor', () => {
   test.use({ storageState: storageStatePath('doctor') })
 

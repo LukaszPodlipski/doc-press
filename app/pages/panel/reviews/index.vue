@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'panel', roles: ['reviewer', 'admin'] })
+definePageMeta({ layout: 'panel', roles: ['reviewer'] })
 useSeoMeta({ title: 'Do recenzji', robots: 'noindex, nofollow' })
 
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })

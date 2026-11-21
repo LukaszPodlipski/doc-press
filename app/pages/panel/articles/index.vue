@@ -20,17 +20,11 @@ const {
 type Article = (typeof articles.value)[number]
 
 const filter = ref<'all' | ArticleStatus>('all')
-const tabLabels: Record<ArticleStatus, string> = {
-  draft: 'Szkice',
-  rejected: 'Do poprawy',
-  in_review: 'W recenzji',
-  published: 'Opublikowane',
-}
 
 const tabs = computed<TabsItem[]>(() => [
   { label: 'Wszystkie', value: 'all', badge: articles.value.length },
-  ...(Object.keys(tabLabels) as ArticleStatus[]).map((status) => ({
-    label: tabLabels[status],
+  ...(Object.keys(ARTICLE_STATUS_GROUPS) as ArticleStatus[]).map((status) => ({
+    label: ARTICLE_STATUS_GROUPS[status],
     value: status,
     badge: articles.value.filter((article) => article.status === status).length,
   })),
@@ -151,11 +145,11 @@ function ask(action: 'submit' | 'delete', article: Article) {
             :items="tabs"
             :content="false"
             variant="link"
-            color="neutral"
             :ui="{
               root: 'border-b border-default',
               list: 'overflow-x-auto',
-              trigger: 'flex-none text-base',
+              indicator: 'bottom-0 h-0.5',
+              trigger: 'flex-none cursor-pointer text-base',
             }"
           />
 
