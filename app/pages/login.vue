@@ -9,16 +9,16 @@ useSeoMeta({
 })
 
 const route = useRoute()
-const { fetch: refreshSession } = useUserSession()
+const { user, fetch: refreshSession } = useUserSession()
 
 const state = reactive({ email: '', password: '' })
 const showPassword = ref(false)
 const error = ref('')
 
-const redirectTo = computed(() => {
+function redirectTo(role: Role) {
   const target = route.query.redirect
-  return typeof target === 'string' && target.startsWith('/panel') ? target : '/panel'
-})
+  return typeof target === 'string' && target.startsWith('/panel/') ? target : PANEL_HOME[role]
+}
 
 function errorMessage(cause: unknown) {
   const status = (cause as { statusCode?: number }).statusCode
@@ -32,7 +32,7 @@ async function onSubmit(event: FormSubmitEvent<LoginInput>) {
   try {
     await $fetch('/api/auth/login', { method: 'POST', body: event.data })
     await refreshSession()
-    await navigateTo(redirectTo.value)
+    await navigateTo(redirectTo(user.value!.role))
   } catch (cause) {
     error.value = errorMessage(cause)
   }

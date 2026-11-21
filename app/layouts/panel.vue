@@ -2,11 +2,25 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 const { user, clear } = useUserSession()
+const reviewer = computed(() => !!user.value && canPerform(user.value.role, 'approve'))
+
+const { data: queue } = useFetch('/api/panel/reviews', {
+  key: 'review-queue',
+  default: () => [],
+  immediate: reviewer.value,
+})
 
 const items = computed<NavigationMenuItem[]>(() =>
-  user.value?.role === 'doctor'
-    ? [{ label: 'Moje artykuły', icon: 'i-lucide-file-text', to: '/panel/articles' }]
-    : [{ label: 'Start', icon: 'i-lucide-house', to: '/panel', exact: true }],
+  reviewer.value
+    ? [
+        {
+          label: 'Do recenzji',
+          icon: 'i-lucide-inbox',
+          to: '/panel/reviews',
+          badge: queue.value.length || undefined,
+        },
+      ]
+    : [{ label: 'Moje artykuły', icon: 'i-lucide-file-text', to: '/panel/articles' }],
 )
 
 async function logout() {
@@ -16,8 +30,9 @@ async function logout() {
 </script>
 
 <template>
-  <UDashboardGroup>
+  <UDashboardGroup unit="rem">
     <UDashboardSidebar
+      :default-size="16"
       :ui="{
         root: 'border-default',
         header: 'h-(--ui-header-height)',

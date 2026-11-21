@@ -49,10 +49,12 @@ test.describe('doctor', () => {
 test.describe('reviewer', () => {
   test.use({ storageState: storageStatePath('reviewer') })
 
-  test("NFR3: a reviewer opening the doctor's list is sent back to the panel", async ({ page }) => {
+  test("NFR3: a reviewer opening the doctor's list is sent to the review queue", async ({
+    page,
+  }) => {
     await page.goto('/panel/articles')
 
-    await page.waitForURL('/panel')
+    await page.waitForURL('/panel/reviews')
     await expect(page.getByRole('heading', { name: 'Moje artykuły' })).toBeHidden()
   })
 })

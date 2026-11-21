@@ -2,11 +2,11 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 const route = useRoute()
-const { loggedIn } = useUserSession()
+const { user } = useUserSession()
 
 const account = computed(() =>
-  loggedIn.value
-    ? { label: 'Panel', icon: 'i-lucide-layout-dashboard', to: '/panel' }
+  user.value
+    ? { label: 'Panel', icon: 'i-lucide-layout-dashboard', to: PANEL_HOME[user.value.role] }
     : { label: 'Zaloguj', icon: 'i-lucide-log-in', to: '/login' },
 )
 

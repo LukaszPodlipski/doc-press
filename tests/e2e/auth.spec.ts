@@ -62,8 +62,8 @@ test.describe('logged out', () => {
     await page.waitForFunction(() => window.useNuxtApp?.().isHydrating === false)
     await fillLoginForm(page, demoAccounts.reviewer.email)
 
-    await page.waitForURL('/panel')
-    await expect(page.getByText('Zalogowano jako')).toBeVisible()
+    await page.waitForURL('/panel/reviews')
+    await expect(page.getByRole('heading', { name: 'Do recenzji' })).toBeVisible()
   })
 
   test('NFR2: the redirect target must be a panel path', async ({ page }) => {

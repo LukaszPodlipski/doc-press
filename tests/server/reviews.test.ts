@@ -74,6 +74,20 @@ describe('review queue', () => {
     expect(queue.map(({ id }) => id)).not.toContain(draft.id)
   })
 
+  it('FR4: the queue marks an article the doctor sent back after a rejection', async () => {
+    const first = await submittedArticle()
+    const fresh = await submittedArticle()
+    await decide('reviewer', first.id, { decision: 'rejected', comment: 'Popraw wstęp' })
+    expect((await api('doctor', 'POST', `/articles/${first.id}/submit`)).status).toBe(200)
+
+    const queue: { id: string; resubmitted: boolean }[] = await (
+      await api('reviewer', 'GET', '/reviews')
+    ).json()
+
+    expect(queue.find(({ id }) => id === first.id)?.resubmitted).toBe(true)
+    expect(queue.find(({ id }) => id === fresh.id)?.resubmitted).toBe(false)
+  })
+
   it('FR3: the oldest submission is at the top', async () => {
     const queue: { updatedAt: string }[] = await (await api('reviewer', 'GET', '/reviews')).json()
     const times = queue.map(({ updatedAt }) => Date.parse(updatedAt))

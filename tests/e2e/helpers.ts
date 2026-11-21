@@ -1,5 +1,6 @@
 import { expect, request, test, type APIResponse, type Page } from '@playwright/test'
 import { DEMO_PASSWORD, demoAccounts, type DemoAccount } from '../../shared/demo-accounts'
+import { PANEL_HOME } from '../../shared/utils/roles'
 
 export const storageStatePath = (account: DemoAccount) => `tests/e2e/.auth/${account}.json`
 
@@ -17,7 +18,7 @@ export async function fillLoginForm(page: Page, email: string, password = DEMO_P
 export async function login(page: Page, account: DemoAccount) {
   await gotoHydrated(page, '/login')
   await fillLoginForm(page, demoAccounts[account].email)
-  await page.waitForURL(demoAccounts[account].role === 'doctor' ? '/panel/articles' : '/panel')
+  await page.waitForURL(PANEL_HOME[demoAccounts[account].role])
   await expect(page.getByRole('button', { name: 'Wyloguj się' })).toBeVisible()
 }
 
@@ -36,7 +37,9 @@ async function ok(response: Promise<APIResponse>) {
   return resolved
 }
 
-export async function createArticle(status: 'draft' | 'in_review' | 'rejected' = 'draft') {
+export async function createArticle(
+  status: 'draft' | 'in_review' | 'rejected' | 'resubmitted' = 'draft',
+) {
   const title = `E2E ${crypto.randomUUID().slice(0, 8)} badanie kontrolne`
   const doctor = await apiAs('doctor')
   const { categories } = await (await ok(doctor.get('/api/panel/taxonomy'))).json()
@@ -56,7 +59,7 @@ export async function createArticle(status: 'draft' | 'in_review' | 'rejected' =
   const { id } = await created.json()
 
   if (status !== 'draft') await ok(doctor.post(`/api/panel/articles/${id}/submit`))
-  if (status === 'rejected') {
+  if (status === 'rejected' || status === 'resubmitted') {
     const reviewer = await apiAs('reviewer')
     await ok(
       reviewer.post(`/api/panel/reviews/${id}/decision`, {
@@ -65,6 +68,7 @@ export async function createArticle(status: 'draft' | 'in_review' | 'rejected' =
     )
     await reviewer.dispose()
   }
+  if (status === 'resubmitted') await ok(doctor.post(`/api/panel/articles/${id}/submit`))
   await doctor.dispose()
   return { id: id as string, title }
 }

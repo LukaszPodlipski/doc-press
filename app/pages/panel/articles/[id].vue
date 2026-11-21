@@ -149,7 +149,7 @@ async function submitArticle() {
         <UButton to="/panel/articles" label="Wróć do listy" color="neutral" variant="outline" />
       </div>
 
-      <ArticleForm v-else ref="form" v-model="state" :editable="editable">
+      <ArticleForm v-else-if="editable" ref="form" v-model="state">
         <div class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
           <ArticleStatusBadge :status="article.status" />
           <span class="text-sm text-muted">{{ statusNote }}</span>
@@ -160,6 +160,13 @@ async function submitArticle() {
           <p class="mt-1 whitespace-pre-line text-toned">{{ rejection.comment }}</p>
         </div>
       </ArticleForm>
+
+      <ArticlePreview v-else :article="article">
+        <div class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <ArticleStatusBadge :status="article.status" />
+          <span class="text-sm text-muted">{{ statusNote }}</span>
+        </div>
+      </ArticlePreview>
 
       <UModal
         v-model:open="confirmOpen"
