@@ -57,7 +57,11 @@ async function assertAvailable(tx: Tx, input: CreateUserInput) {
     where: eq(users.email, input.email),
   })
   if (email) {
-    throw createError({ statusCode: 409, statusMessage: 'Email already in use' })
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Email already in use',
+      data: { field: 'email' },
+    })
   }
   if (input.role !== 'doctor') return
 
@@ -66,7 +70,11 @@ async function assertAvailable(tx: Tx, input: CreateUserInput) {
     where: eq(doctorProfiles.pwzNumber, input.pwzNumber),
   })
   if (pwz) {
-    throw createError({ statusCode: 409, statusMessage: 'PWZ number already in use' })
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'PWZ number already in use',
+      data: { field: 'pwzNumber' },
+    })
   }
   const known = await tx.$count(
     doctorSpecializations,

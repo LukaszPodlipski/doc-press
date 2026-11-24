@@ -177,7 +177,9 @@ describe('creating accounts', () => {
     })
 
     expect(sameEmail.status).toBe(409)
+    expect((await sameEmail.json()).data).toEqual({ field: 'email' })
     expect(samePwz.status).toBe(409)
+    expect((await samePwz.json()).data).toEqual({ field: 'pwzNumber' })
   })
 
   it.each([

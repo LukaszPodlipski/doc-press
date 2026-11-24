@@ -18,7 +18,10 @@ const route = useRoute()
 function roleLinks() {
   switch (user.value?.role) {
     case 'admin':
-      return [{ label: 'Artykuły', icon: 'i-lucide-files', to: '/panel/admin/articles' }]
+      return [
+        { label: 'Artykuły', icon: 'i-lucide-files', to: '/panel/admin/articles' },
+        { label: 'Konta', icon: 'i-lucide-users', to: '/panel/admin/users' },
+      ]
     case 'reviewer':
       return [
         {

@@ -24,14 +24,14 @@ export async function login(page: Page, account: DemoAccount) {
 
 export const REVIEWER_COMMENT = 'Proszę dopisać, kiedy trzeba zgłosić się do lekarza.'
 
-function apiAs(account: DemoAccount) {
+export function apiAs(account: DemoAccount) {
   return request.newContext({
     baseURL: test.info().project.use.baseURL,
     storageState: storageStatePath(account),
   })
 }
 
-async function ok(response: Promise<APIResponse>) {
+export async function ok(response: Promise<APIResponse>) {
   const resolved = await response
   expect(resolved.ok(), await resolved.text()).toBe(true)
   return resolved
