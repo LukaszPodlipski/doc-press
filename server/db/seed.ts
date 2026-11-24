@@ -247,26 +247,23 @@ async function seed() {
       .insert(schema.articleTags)
       .values(tags.map((name) => ({ id: tagIds.get(name)!, name, slug: slugify(name) })))
 
-    const staff: { email: string; role: Role }[] = [demoAccounts.admin, demoAccounts.reviewer]
+    const staff: { email: string; role: Role; firstName: string; lastName: string }[] = [
+      demoAccounts.admin,
+      demoAccounts.reviewer,
+    ]
     const doctors: SeedDoctor[] = [
       {
-        email: demoAccounts.doctor.email,
-        firstName: 'Anna',
-        lastName: 'Nowicka',
+        ...demoAccounts.doctor,
         title: 'dr n. med.',
         specializations: ['kardiologia'],
       },
       {
-        email: demoAccounts.otherDoctor.email,
-        firstName: 'Piotr',
-        lastName: 'Zieliński',
+        ...demoAccounts.otherDoctor,
         title: 'lek.',
         specializations: ['pediatria'],
       },
       {
-        email: demoAccounts.inactiveDoctor.email,
-        firstName: 'Marek',
-        lastName: 'Kowalczyk',
+        ...demoAccounts.inactiveDoctor,
         title: 'lek.',
         specializations: ['ortopedia'],
         isActive: false,
@@ -288,6 +285,8 @@ async function seed() {
       ...staff.map((account) => ({ ...account, isActive: true })),
       ...doctors.map((doctor) => ({
         email: doctor.email,
+        firstName: doctor.firstName,
+        lastName: doctor.lastName,
         role: 'doctor' as const,
         isActive: doctor.isActive ?? true,
       })),
@@ -310,8 +309,6 @@ async function seed() {
       return {
         id,
         userId: userIds.get(doctor.email)!,
-        firstName: doctor.firstName,
-        lastName: doctor.lastName,
         title: doctor.title,
         pwzNumber: pwzNumber(),
         bio: [

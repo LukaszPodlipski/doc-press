@@ -4,6 +4,10 @@ import type { LoginInput } from '../../shared/schemas/auth'
 import { useDb } from '../db'
 import { users } from '../db/schema'
 
+function toSessionUser({ id, email, firstName, lastName, role }: User): User {
+  return { id, email, firstName, lastName, role }
+}
+
 export async function authenticate({ email, password }: LoginInput): Promise<User> {
   const user = await useDb().query.users.findFirst({ where: eq(users.email, email) })
 
@@ -19,14 +23,14 @@ export async function authenticate({ email, password }: LoginInput): Promise<Use
     throw createError({ statusCode: 403, statusMessage: 'Account is deactivated' })
   }
 
-  return { id: user.id, email: user.email, role: user.role }
+  return toSessionUser(user)
 }
 
 export async function findActiveUser(id: string): Promise<User | undefined> {
   const user = await useDb().query.users.findFirst({
-    columns: { id: true, email: true, role: true, isActive: true },
+    columns: { id: true, email: true, firstName: true, lastName: true, role: true, isActive: true },
     where: eq(users.id, id),
   })
   if (!user?.isActive) return undefined
-  return { id: user.id, email: user.email, role: user.role }
+  return toSessionUser(user)
 }

@@ -24,6 +24,8 @@ beforeAll(async () => {
     .values({
       email,
       passwordHash: await new Hash(new Scrypt({})).make(DEMO_PASSWORD),
+      firstName: 'Test',
+      lastName: 'Recenzent',
       role: 'reviewer',
     })
     .returning({ id: schema.users.id })

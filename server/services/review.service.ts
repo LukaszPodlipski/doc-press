@@ -1,20 +1,24 @@
 import { asc, eq } from 'drizzle-orm'
 import { useDb } from '../db'
 import { articles } from '../db/schema'
-import { findArticleDetails } from './article.service'
+import { authorQuery, findArticleDetails, toAuthor } from './article.service'
 
 export async function listReviewQueue() {
   const rows = await useDb().query.articles.findMany({
     columns: { id: true, title: true, updatedAt: true },
     with: {
-      doctor: { columns: { id: true, firstName: true, lastName: true, title: true } },
+      doctor: authorQuery,
       category: { columns: { id: true, name: true } },
       reviews: { columns: { id: true }, limit: 1 },
     },
     where: eq(articles.status, 'in_review'),
     orderBy: asc(articles.updatedAt),
   })
-  return rows.map(({ reviews, ...article }) => ({ ...article, resubmitted: reviews.length > 0 }))
+  return rows.map(({ reviews, doctor, ...article }) => ({
+    ...article,
+    doctor: toAuthor(doctor),
+    resubmitted: reviews.length > 0,
+  }))
 }
 
 export async function getArticleForReview(id: string) {

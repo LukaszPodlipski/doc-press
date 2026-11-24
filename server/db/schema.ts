@@ -30,6 +30,8 @@ export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
+  firstName: text('first_name').notNull(),
+  lastName: text('last_name').notNull(),
   role: role('role').notNull(),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: createdAt(),
@@ -41,8 +43,6 @@ export const doctorProfiles = pgTable('doctor_profiles', {
     .notNull()
     .unique()
     .references(() => users.id, { onDelete: 'restrict' }),
-  firstName: text('first_name').notNull(),
-  lastName: text('last_name').notNull(),
   title: text('title'),
   pwzNumber: text('pwz_number').notNull().unique(),
   bio: text('bio'),

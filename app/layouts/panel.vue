@@ -3,6 +3,9 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 
 const { user, clear } = useUserSession()
 const reviewer = computed(() => user.value?.role === 'reviewer')
+const fullName = computed(() =>
+  user.value?.firstName ? `${user.value.firstName} ${user.value.lastName}` : user.value?.email,
+)
 
 const { data: queue } = useFetch('/api/panel/reviews', {
   key: 'review-queue',
@@ -60,7 +63,7 @@ async function logout() {
 
       <template #footer>
         <div v-if="user" class="min-w-0">
-          <p class="truncate font-medium text-highlighted">{{ user.email }}</p>
+          <p class="truncate font-medium text-highlighted" :title="user.email">{{ fullName }}</p>
           <p class="text-sm text-muted">{{ ROLE_LABELS[user.role] }}</p>
         </div>
         <UButton

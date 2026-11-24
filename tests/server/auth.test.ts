@@ -32,14 +32,14 @@ function sessionCookie(response: Response) {
 
 describe('POST /api/auth/login', () => {
   it.each(['admin', 'doctor', 'reviewer'] as const)(
-    'FR9: %s logs in and gets a session with their role',
+    'FR9: %s logs in and gets a session with their role and name',
     async (account) => {
-      const { email, role } = demoAccounts[account]
+      const { email, role, firstName, lastName } = demoAccounts[account]
       const response = await login({ email, password: DEMO_PASSWORD })
 
       expect(response.status).toBe(200)
       const user = await response.json()
-      expect(user).toEqual({ id: expect.any(String), email, role })
+      expect(user).toEqual({ id: expect.any(String), email, firstName, lastName, role })
       expect(sessionCookie(response)).toBeDefined()
     },
   )

@@ -1,24 +1,24 @@
 # doc-press
 
-Blog medyczny, na którym treści piszą wyłącznie zweryfikowani lekarze, a każdy artykuł przed publikacją przechodzi recenzję. Projekt na laboratoria z Systemów zarządzania treścią.
+A medical blog where only verified doctors write the content, and every article is reviewed before it is published. Lab project for the Content Management Systems course.
 
 ## Stack
 
-Nuxt 4 (SSR + panel SPA) · Nitro · PostgreSQL + Drizzle ORM · Zod · nuxt-auth-utils · Nuxt UI v4 + Tailwind v4 · Tiptap · Pinia · RustFS (S3) + @nuxt/image · Vitest + Playwright · ESLint + Prettier + Husky · Docker Compose · GitHub Actions
+Nuxt 4 (SSR) · Nitro · PostgreSQL + Drizzle ORM · Zod · nuxt-auth-utils · Nuxt UI v4 + Tailwind v4 · Tiptap · Pinia · RustFS (S3) + @nuxt/image · Vitest + Playwright · ESLint + Prettier + Husky · Docker Compose · GitHub Actions
 
-## Uruchomienie
+## Getting started
 
-Wymagania: Node.js 24 (`.nvmrc`), pnpm 10, Docker.
+Requirements: Node.js 24 (`.nvmrc`), pnpm 10, Docker.
 
-**Cały system jedną komendą:**
+**The whole system with one command:**
 
 ```bash
 docker compose up --build
 ```
 
-Aplikacja: http://localhost:3000, konsola RustFS: http://localhost:9001 (login `docpress` / `docpress-secret`).
+App: http://localhost:3000, RustFS console: http://localhost:9001 (login `docpress` / `docpress-secret`).
 
-**Tryb deweloperski:**
+**Development mode:**
 
 ```bash
 cp .env.example .env
@@ -28,31 +28,31 @@ pnpm db:migrate
 pnpm dev
 ```
 
-## Komendy
+## Commands
 
-| Komenda                       | Opis                                      |
-| ----------------------------- | ----------------------------------------- |
-| `pnpm dev`                    | serwer deweloperski                       |
-| `pnpm build`                  | build produkcyjny                         |
-| `pnpm lint` / `pnpm lint:fix` | ESLint + Prettier                         |
-| `pnpm typecheck`              | sprawdzanie typów                         |
-| `pnpm test`                   | testy jednostkowe i integracyjne (Vitest) |
-| `pnpm test:e2e`               | testy E2E (Playwright)                    |
-| `pnpm db:generate`            | nowa migracja z `server/db/schema.ts`     |
-| `pnpm db:migrate`             | zastosowanie migracji                     |
-| `pnpm db:studio`              | podgląd bazy (Drizzle Studio)             |
+| Command                       | Description                              |
+| ----------------------------- | ---------------------------------------- |
+| `pnpm dev`                    | development server                       |
+| `pnpm build`                  | production build                         |
+| `pnpm lint` / `pnpm lint:fix` | ESLint + Prettier                        |
+| `pnpm typecheck`              | type checking                            |
+| `pnpm test`                   | unit and integration tests (Vitest)      |
+| `pnpm test:e2e`               | E2E tests (Playwright)                   |
+| `pnpm db:generate`            | new migration from `server/db/schema.ts` |
+| `pnpm db:migrate`             | apply migrations                         |
+| `pnpm db:studio`              | browse the database (Drizzle Studio)     |
 
-## Struktura
+## Structure
 
 ```
-app/        strony, komponenty, layouty, store'y Pinia
+app/        pages, components, layouts, Pinia stores
 server/
-  api/      endpointy (cienkie handlery)
-  services/ logika domenowa
-  db/       schemat Drizzle, klient, migracje
-  routes/   /media/... — pliki z S3
-  utils/    narzędzia serwera (S3, autoryzacja)
-shared/     schematy Zod, typy i narzędzia wspólne dla klienta i serwera
+  api/      endpoints (thin handlers)
+  services/ domain logic
+  db/       Drizzle schema, client, migrations
+  routes/   /media/... — files from S3
+  utils/    server utilities (S3, authorization)
+shared/     Zod schemas, types and utilities shared by client and server
 tests/      unit/, server/, nuxt/ (Vitest), e2e/ (Playwright)
-docs/       diagramy UML i ERD (Mermaid)
+docs/       UML and ERD diagrams (Mermaid)
 ```

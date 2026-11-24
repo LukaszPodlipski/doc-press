@@ -73,7 +73,21 @@ async function replaceTags(tx: Tx, articleId: string, tagIds: string[]) {
   }
 }
 
-const doctorColumns = { id: true, firstName: true, lastName: true, title: true } as const
+export const authorQuery = {
+  columns: { id: true, title: true },
+  with: { user: { columns: { firstName: true, lastName: true } } },
+} as const
+
+export function toAuthor({
+  user,
+  ...doctor
+}: {
+  id: string
+  title: string | null
+  user: { firstName: string; lastName: string }
+}) {
+  return { ...doctor, ...user }
+}
 
 async function listArticles(where?: SQL) {
   const rows = await useDb().query.articles.findMany({
@@ -86,7 +100,7 @@ async function listArticles(where?: SQL) {
       publishedAt: true,
     },
     with: {
-      doctor: { columns: doctorColumns },
+      doctor: authorQuery,
       category: { columns: { id: true, name: true } },
       reviews: {
         columns: { decision: true, comment: true, createdAt: true },
@@ -97,7 +111,11 @@ async function listArticles(where?: SQL) {
     where,
     orderBy: desc(articles.updatedAt),
   })
-  return rows.map(({ reviews, ...article }) => ({ ...article, lastReview: reviews[0] ?? null }))
+  return rows.map(({ reviews, doctor, ...article }) => ({
+    ...article,
+    doctor: toAuthor(doctor),
+    lastReview: reviews[0] ?? null,
+  }))
 }
 
 export async function listOwnArticles(actor: User) {
@@ -112,7 +130,7 @@ export async function findArticleDetails(id: string) {
   const article = await useDb().query.articles.findFirst({
     where: eq(articles.id, id),
     with: {
-      doctor: { columns: doctorColumns },
+      doctor: authorQuery,
       category: { columns: { id: true, name: true } },
       tags: { with: { tag: { columns: { id: true, name: true } } } },
       reviews: {
@@ -125,8 +143,8 @@ export async function findArticleDetails(id: string) {
     throw createError({ statusCode: 404, statusMessage: 'Article not found' })
   }
 
-  const { tags, ...rest } = article
-  return { ...rest, tags: tags.map(({ tag }) => tag) }
+  const { tags, doctor, ...rest } = article
+  return { ...rest, doctor: toAuthor(doctor), tags: tags.map(({ tag }) => tag) }
 }
 
 export async function getOwnArticle(actor: User, id: string) {

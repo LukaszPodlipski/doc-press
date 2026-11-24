@@ -16,6 +16,8 @@ erDiagram
         uuid id PK
         text email UK
         text password_hash
+        text first_name
+        text last_name
         enum role "admin / doctor / reviewer"
         boolean is_active
         timestamptz created_at
@@ -23,8 +25,6 @@ erDiagram
     DOCTOR_PROFILES {
         uuid id PK
         uuid user_id FK,UK
-        text first_name
-        text last_name
         text title "nullable"
         text pwz_number UK
         text bio "nullable"

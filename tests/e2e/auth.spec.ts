@@ -14,7 +14,9 @@ test.describe('logged out', () => {
       await login(page, account)
 
       await expect(
-        page.getByText(demoAccounts[account].email, { exact: true }).first(),
+        page.getByText(`${demoAccounts[account].firstName} ${demoAccounts[account].lastName}`, {
+          exact: true,
+        }),
       ).toBeVisible()
       await expect(page.getByText(label, { exact: true })).toBeVisible()
     })

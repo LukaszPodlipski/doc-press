@@ -31,11 +31,11 @@ const created: string[] = []
 
 beforeAll(async () => {
   const rows = await db.query.users.findMany({
-    columns: { id: true, email: true, role: true },
+    columns: { id: true, email: true, firstName: true, lastName: true, role: true },
   })
   for (const [account, { email }] of Object.entries(demoAccounts)) {
     const user = rows.find((row) => row.email === email)!
-    actors[account as DemoAccount] = { id: user.id, email: user.email, role: user.role }
+    actors[account as DemoAccount] = user
   }
   categoryId = (await db.query.articleCategories.findFirst({ columns: { id: true } }))!.id
 })
