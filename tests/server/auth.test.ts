@@ -32,7 +32,7 @@ function sessionCookie(response: Response) {
 
 describe('POST /api/auth/login', () => {
   it.each(['admin', 'doctor', 'reviewer'] as const)(
-    'FR9: %s logs in and gets a session with their role and name',
+    '%s logs in and gets a session with their role and name',
     async (account) => {
       const { email, role, firstName, lastName } = demoAccounts[account]
       const response = await login({ email, password: DEMO_PASSWORD })
@@ -44,7 +44,7 @@ describe('POST /api/auth/login', () => {
     },
   )
 
-  it('NFR2: the session cookie is httpOnly and the response never contains the password hash', async () => {
+  it('the session cookie is httpOnly and the response never contains the password hash', async () => {
     const response = await login({ email: demoAccounts.doctor.email, password: DEMO_PASSWORD })
 
     const cookie = response.headers.getSetCookie().find((c) => c.startsWith('nuxt-session='))
@@ -52,7 +52,7 @@ describe('POST /api/auth/login', () => {
     expect(JSON.stringify(await response.json())).not.toMatch(/password|scrypt/i)
   })
 
-  it('NFR2: the session returned by the cookie belongs to the logged-in user', async () => {
+  it('the session returned by the cookie belongs to the logged-in user', async () => {
     const response = await login({ email: demoAccounts.reviewer.email, password: DEMO_PASSWORD })
 
     const session = await $fetch<{ user: { email: string; role: string } }>('/api/_auth/session', {
@@ -61,20 +61,20 @@ describe('POST /api/auth/login', () => {
     expect(session.user).toMatchObject({ email: demoAccounts.reviewer.email, role: 'reviewer' })
   })
 
-  it('NFR2: email is matched case-insensitively and trimmed', async () => {
+  it('email is matched case-insensitively and trimmed', async () => {
     const response = await login({ email: '  LEKARZ@demo.local ', password: DEMO_PASSWORD })
 
     expect(response.status).toBe(200)
   })
 
-  it('NFR2: a wrong password is rejected with 401 and no session', async () => {
+  it('a wrong password is rejected with 401 and no session', async () => {
     const response = await login({ email: demoAccounts.doctor.email, password: 'wrong-password' })
 
     expect(response.status).toBe(401)
     expect(sessionCookie(response)).toBeUndefined()
   })
 
-  it('NFR2: an unknown email gets the same 401 as a wrong password', async () => {
+  it('an unknown email gets the same 401 as a wrong password', async () => {
     const unknown = await login({ email: 'nobody@demo.local', password: DEMO_PASSWORD })
     const wrongPassword = await login({ email: demoAccounts.doctor.email, password: 'wrong' })
 
@@ -82,7 +82,7 @@ describe('POST /api/auth/login', () => {
     expect((await unknown.json()).message).toBe((await wrongPassword.json()).message)
   })
 
-  it('FR7: a deactivated account cannot log in', async () => {
+  it('a deactivated account cannot log in', async () => {
     const response = await login({
       email: demoAccounts.inactiveDoctor.email,
       password: DEMO_PASSWORD,
@@ -92,7 +92,7 @@ describe('POST /api/auth/login', () => {
     expect(sessionCookie(response)).toBeUndefined()
   })
 
-  it('NFR2: invalid input is rejected with 422', async () => {
+  it('invalid input is rejected with 422', async () => {
     const response = await login({ email: 'not-an-email', password: '' })
 
     expect(response.status).toBe(422)

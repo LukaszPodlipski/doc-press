@@ -19,7 +19,7 @@ async function openFromQueue(page: Page, title: string) {
 test.describe('reviewer', () => {
   test.use({ storageState: storageStatePath('reviewer') })
 
-  test('FR3: a reviewer approves an article and it leaves the queue', async ({ page }) => {
+  test('a reviewer approves an article and it leaves the queue', async ({ page }) => {
     const { title } = await createArticle('in_review')
 
     await openFromQueue(page, title)
@@ -31,7 +31,7 @@ test.describe('reviewer', () => {
     await expect(queued(page, title)).toHaveCount(0)
   })
 
-  test('FR4: a reviewer rejects an article with a comment and the doctor sees it', async ({
+  test('a reviewer rejects an article with a comment and the doctor sees it', async ({
     page,
     browser,
   }) => {
@@ -55,7 +55,7 @@ test.describe('reviewer', () => {
     await doctor.close()
   })
 
-  test('FR4: a rejection without a comment is blocked', async ({ page }) => {
+  test('a rejection without a comment is blocked', async ({ page }) => {
     const { title } = await createArticle('in_review')
 
     await openFromQueue(page, title)
@@ -69,7 +69,7 @@ test.describe('reviewer', () => {
     await expect(queued(page, title)).toBeVisible()
   })
 
-  test('FR4: an article sent back after a rejection is marked in the queue', async ({ page }) => {
+  test('an article sent back after a rejection is marked in the queue', async ({ page }) => {
     const { title: resubmitted } = await createArticle('resubmitted')
     const { title: fresh } = await createArticle('in_review')
 
@@ -83,7 +83,7 @@ test.describe('reviewer', () => {
 test.describe('doctor', () => {
   test.use({ storageState: storageStatePath('doctor') })
 
-  test('NFR3: a doctor opening the review queue is sent to their articles', async ({ page }) => {
+  test('a doctor opening the review queue is sent to their articles', async ({ page }) => {
     await page.goto('/panel/reviews')
 
     await page.waitForURL('/panel/articles')

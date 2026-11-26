@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import type { DemoDoctor } from '~/data/landing-demo'
-
 withDefaults(
   defineProps<{
-    doctor: Pick<DemoDoctor, 'title' | 'name' | 'specializations' | 'pwz'>
+    doctor: { title: string | null; name: string; specializations: string[]; pwz: string }
     size?: 'sm' | 'md'
     tilt?: number
     press?: boolean
@@ -14,7 +12,9 @@ withDefaults(
 
 <template>
   <span class="doctor-stamp" :class="[size, { press }]" :style="{ '--stamp-tilt': `${tilt}deg` }">
-    <span class="font-semibold">{{ bindTitle(doctor.title, doctor.name) }}</span>
+    <span class="font-semibold">{{
+      doctor.title ? bindTitle(doctor.title, doctor.name) : doctor.name
+    }}</span>
     <span>{{ doctor.specializations.join(', ') }}</span>
     <span class="tabular-nums">
       <abbr title="numer prawa wykonywania zawodu" class="no-underline">PWZ</abbr>

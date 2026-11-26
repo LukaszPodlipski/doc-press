@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import type { AvatarProps } from '@nuxt/ui'
-import type { DemoDoctor } from '~/data/landing-demo'
 
 defineProps<{
-  doctor: Pick<DemoDoctor, 'name' | 'initials' | 'photoUrl'>
+  doctor: { name: string; initials: string; photoUrl?: string }
   size?: AvatarProps['size']
 }>()
 </script>

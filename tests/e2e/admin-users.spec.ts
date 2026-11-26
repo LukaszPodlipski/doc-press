@@ -41,7 +41,7 @@ function accountRow(page: Page, email: string) {
 test.describe('admin', () => {
   test.use({ storageState: storageStatePath('admin') })
 
-  test('FR8: the admin creates a reviewer account that can log in', async ({ page, browser }) => {
+  test('the admin creates a reviewer account that can log in', async ({ page, browser }) => {
     const email = uniqueEmail('recenzent')
 
     await gotoHydrated(page, '/panel/admin/users')
@@ -66,7 +66,7 @@ test.describe('admin', () => {
     await reviewer.close()
   })
 
-  test('FR7, FR10: the admin creates a doctor account with a PWZ number and specialization', async ({
+  test('the admin creates a doctor account with a PWZ number and specialization', async ({
     page,
   }) => {
     const email = uniqueEmail('lekarz')
@@ -91,7 +91,7 @@ test.describe('admin', () => {
     await expect(row).toContainText('kardiologia')
   })
 
-  test('FR7: a form with an invalid PWZ number or a taken email is not sent', async ({ page }) => {
+  test('a form with an invalid PWZ number or a taken email is not sent', async ({ page }) => {
     await gotoHydrated(page, '/panel/admin/users/new')
     await page.getByRole('textbox', { name: /^Imię/ }).fill('Lena')
     await page.getByRole('textbox', { name: /^Nazwisko/ }).fill('Lekarska')
@@ -112,7 +112,7 @@ test.describe('admin', () => {
     await expect(page).toHaveURL('/panel/admin/users/new')
   })
 
-  test('FR7: a deactivated doctor can no longer log in', async ({ page, browser }) => {
+  test('a deactivated doctor can no longer log in', async ({ page, browser }) => {
     const doctor = await createDoctorAccount()
 
     await gotoHydrated(page, '/panel/admin/users')
@@ -133,7 +133,7 @@ test.describe('admin', () => {
     await context.close()
   })
 
-  test('FR7: the admin cannot deactivate their own account', async ({ page }) => {
+  test('the admin cannot deactivate their own account', async ({ page }) => {
     await gotoHydrated(page, '/panel/admin/users')
 
     const own = accountRow(page, 'admin@demo.local')
@@ -146,9 +146,7 @@ for (const account of ['doctor', 'reviewer'] as const) {
   test.describe(account, () => {
     test.use({ storageState: storageStatePath(account) })
 
-    test(`NFR3: a ${account} opening the account list is sent to their own panel`, async ({
-      page,
-    }) => {
+    test(`a ${account} opening the account list is sent to their own panel`, async ({ page }) => {
       await page.goto('/panel/admin/users')
 
       await page.waitForURL(account === 'doctor' ? '/panel/articles' : '/panel/reviews')

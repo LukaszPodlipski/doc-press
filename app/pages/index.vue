@@ -1,12 +1,4 @@
 <script setup lang="ts">
-import {
-  demoArticles,
-  demoCategories,
-  demoDoctors,
-  findCategory,
-  findDoctor,
-} from '~/data/landing-demo'
-
 const landing = {
   title: 'Artykuły o zdrowiu pisane przez lekarzy',
   description: 'Szukaj według tematu lub kategorii.',
@@ -28,22 +20,15 @@ const titleSize = computed(() =>
 
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
 
-const articles = computed(() =>
-  demoArticles.flatMap((article) => {
-    const doctor = findDoctor(article.doctorId)
-    if (!doctor) return []
-    return [
-      {
-        ...article,
-        doctor,
-        category: findCategory(article.category),
-        date: dateFormat.format(new Date(article.publishedAt)),
-      },
-    ]
-  }),
-)
-const featured = computed(() => articles.value[0])
-const latest = computed(() => articles.value.slice(1, 5))
+const [{ data: latestArticles }, { data: categories }, { data: doctors }] = await Promise.all([
+  useFetch('/api/articles', { key: 'landing-articles', query: { limit: 5 } }),
+  useFetch('/api/categories', { key: 'public-categories', default: () => [] }),
+  useFetch('/api/doctors', { key: 'public-doctors', default: () => [] }),
+])
+
+const featured = computed(() => latestArticles.value?.items[0])
+const latest = computed(() => latestArticles.value?.items.slice(1) ?? [])
+const featuredDoctors = computed(() => doctors.value.slice(0, 6))
 
 const query = ref('')
 
@@ -106,9 +91,9 @@ function search() {
           <ul
             class="mt-3 flex flex-wrap gap-2 lg:block lg:divide-y lg:divide-default lg:border-y lg:border-default"
           >
-            <li v-for="category in demoCategories" :key="category.slug">
+            <li v-for="category in categories" :key="category.slug">
               <NuxtLink
-                :to="`/categories/${category.slug}`"
+                :to="{ path: '/articles', query: { category: category.slug } }"
                 class="group flex min-h-11 items-center justify-between gap-4 rounded-full border border-default px-4 text-base text-default transition-colors hover:border-primary hover:text-primary lg:min-h-12 lg:rounded-none lg:border-0 lg:px-0"
               >
                 {{ category.name }}
@@ -153,7 +138,7 @@ function search() {
                 {{ bindShortWords(featured.title) }}
               </NuxtLink>
             </h3>
-            <p class="mt-3 max-w-xl text-lg text-pretty text-toned">{{ featured.description }}</p>
+            <p class="mt-3 max-w-xl text-lg text-pretty text-toned">{{ featured.excerpt }}</p>
             <NuxtLink
               :to="`/doctors/${featured.doctor.id}`"
               class="mt-5 inline-flex flex-wrap items-center gap-5 rounded-md"
@@ -161,22 +146,16 @@ function search() {
               <DoctorAvatar :doctor="featured.doctor" size="3xl" />
               <DoctorStamp :doctor="featured.doctor" size="md" press />
             </NuxtLink>
-            <p v-if="featured.lead" class="mt-3 max-w-xl text-base text-pretty text-muted">
-              {{ featured.lead }}
-            </p>
             <p class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
               <NuxtLink
-                v-if="featured.category"
-                :to="`/categories/${featured.category.slug}`"
+                :to="{ path: '/articles', query: { category: featured.category.slug } }"
                 class="font-medium text-default hover:text-primary"
               >
                 {{ featured.category.name }}
               </NuxtLink>
-              <time :datetime="featured.publishedAt">{{ featured.date }}</time>
-              <span class="inline-flex items-center gap-1 font-medium text-primary">
-                <UIcon name="i-lucide-badge-check" class="size-4" />
-                Zrecenzowany
-              </span>
+              <time :datetime="featured.publishedAt">{{
+                dateFormat.format(new Date(featured.publishedAt))
+              }}</time>
             </p>
           </article>
 
@@ -184,28 +163,7 @@ function search() {
             class="divide-y divide-default lg:col-span-5 lg:border-s lg:border-default lg:ps-14 lg:[&>li:first-child]:pt-0"
           >
             <li v-for="article in latest" :key="article.slug" class="py-5">
-              <h3
-                class="font-serif text-xl leading-snug font-semibold text-balance text-highlighted"
-              >
-                <NuxtLink
-                  :to="`/articles/${article.slug}`"
-                  class="decoration-primary/40 hover:underline"
-                >
-                  {{ bindShortWords(article.title) }}
-                </NuxtLink>
-              </h3>
-              <p class="mt-1.5 line-clamp-2 text-base text-muted">{{ article.description }}</p>
-              <p class="mt-2 text-sm text-muted">
-                <NuxtLink
-                  :to="`/doctors/${article.doctor.id}`"
-                  class="font-medium text-default hover:text-primary"
-                >
-                  {{ bindTitle(article.doctor.title, article.doctor.name) }}</NuxtLink
-                >, {{ article.doctor.specializations.join(', ') }} ·
-                <time :datetime="article.publishedAt" class="whitespace-nowrap">{{
-                  article.date
-                }}</time>
-              </p>
+              <ArticleTeaser :article="article" />
             </li>
           </ol>
         </div>
@@ -215,7 +173,7 @@ function search() {
     </section>
 
     <section
-      v-if="demoDoctors.length"
+      v-if="featuredDoctors.length"
       id="doctors"
       aria-labelledby="doctors-heading"
       class="scroll-mt-(--ui-header-height) border-t border-default bg-muted"
@@ -242,7 +200,7 @@ function search() {
         </div>
 
         <ul class="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:col-span-8">
-          <li v-for="(doctor, index) in demoDoctors" :key="doctor.id">
+          <li v-for="(doctor, index) in featuredDoctors" :key="doctor.id">
             <NuxtLink :to="`/doctors/${doctor.id}`" class="flex items-center gap-5 rounded-md">
               <DoctorAvatar :doctor="doctor" size="2xl" />
               <DoctorStamp :doctor="doctor" :tilt="index % 2 ? 0.8 : -1.2" class="min-w-52" />

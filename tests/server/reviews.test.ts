@@ -58,7 +58,7 @@ async function storedStatus(id: string) {
 }
 
 describe('review queue', () => {
-  it('FR3: the queue lists submitted articles with their author, drafts stay out', async () => {
+  it('the queue lists submitted articles with their author, drafts stay out', async () => {
     const submitted = await submittedArticle()
     const draft = await createDraft()
 
@@ -74,7 +74,7 @@ describe('review queue', () => {
     expect(queue.map(({ id }) => id)).not.toContain(draft.id)
   })
 
-  it('FR4: the queue marks an article the doctor sent back after a rejection', async () => {
+  it('the queue marks an article the doctor sent back after a rejection', async () => {
     const first = await submittedArticle()
     const fresh = await submittedArticle()
     await decide('reviewer', first.id, { decision: 'rejected', comment: 'Popraw wstęp' })
@@ -88,14 +88,14 @@ describe('review queue', () => {
     expect(queue.find(({ id }) => id === fresh.id)?.resubmitted).toBe(false)
   })
 
-  it('FR3: the oldest submission is at the top', async () => {
+  it('the oldest submission is at the top', async () => {
     const queue: { updatedAt: string }[] = await (await api('reviewer', 'GET', '/reviews')).json()
     const times = queue.map(({ updatedAt }) => Date.parse(updatedAt))
 
     expect(times).toEqual([...times].sort((a, b) => a - b))
   })
 
-  it('FR3: a reviewer opens a submitted article with its content and history', async () => {
+  it('a reviewer opens a submitted article with its content and history', async () => {
     const article = await submittedArticle()
 
     const response = await api('reviewer', 'GET', `/reviews/${article.id}`)
@@ -110,7 +110,7 @@ describe('review queue', () => {
     })
   })
 
-  it("NFR3: a reviewer cannot open a doctor's draft", async () => {
+  it("a reviewer cannot open a doctor's draft", async () => {
     const draft = await createDraft()
 
     expect((await api('reviewer', 'GET', `/reviews/${draft.id}`)).status).toBe(404)
@@ -119,7 +119,7 @@ describe('review queue', () => {
   it.each([
     ['rejected', { decision: 'rejected', comment: 'Za krótki.' }],
     ['published', { decision: 'approved' }],
-  ] as const)('FR3: an article leaves the review view once it is %s', async (_, decision) => {
+  ] as const)('an article leaves the review view once it is %s', async (_, decision) => {
     const article = await submittedArticle()
     await decide('reviewer', article.id, decision)
 
@@ -128,7 +128,7 @@ describe('review queue', () => {
 })
 
 describe('review decisions', () => {
-  it('FR3: a reviewer approves and the article is published', async () => {
+  it('a reviewer approves and the article is published', async () => {
     const article = await submittedArticle()
 
     const response = await decide('reviewer', article.id, { decision: 'approved' })
@@ -139,7 +139,7 @@ describe('review decisions', () => {
     expect(review).toMatchObject({ decision: 'approved', comment: null })
   })
 
-  it('FR4: a reviewer rejects with a comment and the doctor sees it', async () => {
+  it('a reviewer rejects with a comment and the doctor sees it', async () => {
     const article = await submittedArticle()
 
     const response = await decide('reviewer', article.id, {
@@ -155,7 +155,7 @@ describe('review decisions', () => {
     })
   })
 
-  it('FR4: a rejection without a comment is refused with the field issue', async () => {
+  it('a rejection without a comment is refused with the field issue', async () => {
     const article = await submittedArticle()
 
     const response = await decide('reviewer', article.id, { decision: 'rejected', comment: ' ' })
@@ -166,14 +166,14 @@ describe('review decisions', () => {
     expect(await storedStatus(article.id)).toBe('in_review')
   })
 
-  it('NFR4: a draft cannot be approved', async () => {
+  it('a draft cannot be approved', async () => {
     const draft = await createDraft()
 
     expect((await decide('reviewer', draft.id, { decision: 'approved' })).status).toBe(409)
     expect(await storedStatus(draft.id)).toBe('draft')
   })
 
-  it('NFR4: a published article cannot be pulled back by a rejection', async () => {
+  it('a published article cannot be pulled back by a rejection', async () => {
     const article = await submittedArticle()
     await decide('reviewer', article.id, { decision: 'approved' })
 
@@ -187,17 +187,14 @@ describe('review decisions', () => {
     expect(await db.$count(schema.reviews, eq(schema.reviews.articleId, article.id))).toBe(1)
   })
 
-  it.each([{ decision: 'published' }, {}])(
-    'FR3: an unknown decision %o is refused',
-    async (body) => {
-      const article = await submittedArticle()
+  it.each([{ decision: 'published' }, {}])('an unknown decision %o is refused', async (body) => {
+    const article = await submittedArticle()
 
-      expect((await decide('reviewer', article.id, body)).status).toBe(422)
-      expect(await storedStatus(article.id)).toBe('in_review')
-    },
-  )
+    expect((await decide('reviewer', article.id, body)).status).toBe(422)
+    expect(await storedStatus(article.id)).toBe('in_review')
+  })
 
-  it('FR3: an admin can review too', async () => {
+  it('an admin can review too', async () => {
     const article = await submittedArticle()
 
     expect((await api('admin', 'GET', '/reviews')).status).toBe(200)
@@ -207,7 +204,7 @@ describe('review decisions', () => {
 })
 
 describe('access', () => {
-  it('NFR4: a doctor cannot see the queue or decide, not even on their own article', async () => {
+  it('a doctor cannot see the queue or decide, not even on their own article', async () => {
     const article = await submittedArticle()
 
     const statuses = await Promise.all([
@@ -220,7 +217,7 @@ describe('access', () => {
     expect(await storedStatus(article.id)).toBe('in_review')
   })
 
-  it('NFR2: without a session the endpoints answer 401', async () => {
+  it('without a session the endpoints answer 401', async () => {
     const article = await submittedArticle()
 
     expect((await api(null, 'GET', '/reviews')).status).toBe(401)
@@ -230,7 +227,7 @@ describe('access', () => {
 })
 
 describe('full workflow', () => {
-  it('FR2, FR3, FR4: draft, rejection, revision, resubmission and publication', async () => {
+  it('draft, rejection, revision, resubmission and publication', async () => {
     const article = await createDraft('Kiedy zgłosić się z gorączką')
     const resubmit = () => api('doctor', 'POST', `/articles/${article.id}/submit`)
 

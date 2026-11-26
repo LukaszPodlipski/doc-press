@@ -77,7 +77,7 @@ function reviewsOf(articleId: string) {
 }
 
 describe('submitForReview', () => {
-  it('FR2: a doctor sends their draft to review', async () => {
+  it('a doctor sends their draft to review', async () => {
     const article = await createArticle('doctor')
 
     const updated = await submitForReview(actors.doctor, article.id)
@@ -85,7 +85,7 @@ describe('submitForReview', () => {
     expect(updated.status).toBe('in_review')
   })
 
-  it('FR4: a doctor resubmits a rejected article', async () => {
+  it('a doctor resubmits a rejected article', async () => {
     const article = await createArticle('doctor', 'rejected')
 
     const updated = await submitForReview(actors.doctor, article.id)
@@ -93,7 +93,7 @@ describe('submitForReview', () => {
     expect(updated.status).toBe('in_review')
   })
 
-  it("NFR3: a doctor cannot submit another doctor's article", async () => {
+  it("a doctor cannot submit another doctor's article", async () => {
     const article = await createArticle('otherDoctor')
 
     await expect(submitForReview(actors.doctor, article.id)).rejects.toMatchObject({
@@ -101,7 +101,7 @@ describe('submitForReview', () => {
     })
   })
 
-  it('NFR3: only a doctor can submit', async () => {
+  it('only a doctor can submit', async () => {
     const article = await createArticle('doctor')
 
     for (const actor of [actors.reviewer, actors.admin]) {
@@ -110,7 +110,7 @@ describe('submitForReview', () => {
   })
 
   it.each(['in_review', 'published'] as const)(
-    'NFR4: an article in %s cannot be submitted again',
+    'an article in %s cannot be submitted again',
     async (status) => {
       const article = await createArticle('doctor', status)
 
@@ -120,7 +120,7 @@ describe('submitForReview', () => {
     },
   )
 
-  it('FR2: an unknown article gives 404', async () => {
+  it('an unknown article gives 404', async () => {
     await expect(submitForReview(actors.doctor, crypto.randomUUID())).rejects.toMatchObject({
       statusCode: 404,
     })
@@ -128,7 +128,7 @@ describe('submitForReview', () => {
 })
 
 describe('reviewArticle', () => {
-  it('FR3: a reviewer approves an article and it is published', async () => {
+  it('a reviewer approves an article and it is published', async () => {
     const article = await createArticle('doctor', 'in_review')
 
     const { article: updated, review } = await reviewArticle(actors.reviewer, article.id, {
@@ -144,7 +144,7 @@ describe('reviewArticle', () => {
     })
   })
 
-  it('FR4: a reviewer rejects with a comment and the article goes back to the doctor', async () => {
+  it('a reviewer rejects with a comment and the article goes back to the doctor', async () => {
     const article = await createArticle('doctor', 'in_review')
 
     const { article: updated, review } = await reviewArticle(actors.reviewer, article.id, {
@@ -157,7 +157,7 @@ describe('reviewArticle', () => {
     expect(review.comment).toBe('Brakuje źródeł.')
   })
 
-  it('FR3: a rejection without a comment is refused and nothing changes', async () => {
+  it('a rejection without a comment is refused and nothing changes', async () => {
     const article = await createArticle('doctor', 'in_review')
 
     await expect(
@@ -169,7 +169,7 @@ describe('reviewArticle', () => {
     expect(await reviewsOf(article.id)).toEqual([])
   })
 
-  it('NFR4: a doctor cannot approve, not even their own article', async () => {
+  it('a doctor cannot approve, not even their own article', async () => {
     const article = await createArticle('doctor', 'in_review')
 
     await expect(
@@ -177,7 +177,7 @@ describe('reviewArticle', () => {
     ).rejects.toMatchObject({ statusCode: 403 })
   })
 
-  it('FR3: an admin can approve too and the review is recorded under the admin', async () => {
+  it('an admin can approve too and the review is recorded under the admin', async () => {
     const article = await createArticle('doctor', 'in_review')
 
     const { article: updated, review } = await reviewArticle(actors.admin, article.id, {
@@ -196,7 +196,7 @@ describe('reviewArticle', () => {
     ['rejected', 'rejected'],
     ['published', 'rejected'],
   ] as const)(
-    'NFR4: an article in %s cannot be %s without going through review',
+    'an article in %s cannot be %s without going through review',
     async (status, decision) => {
       const article = await createArticle('doctor', status)
       const input =
@@ -209,7 +209,7 @@ describe('reviewArticle', () => {
     },
   )
 
-  it('NFR4: two simultaneous decisions on one article produce exactly one review', async () => {
+  it('two simultaneous decisions on one article produce exactly one review', async () => {
     const article = await createArticle('doctor', 'in_review')
 
     const results = await Promise.allSettled([
@@ -226,7 +226,7 @@ describe('reviewArticle', () => {
 })
 
 describe('review history', () => {
-  it('FR4: reject, resubmit and approve keeps every decision in order', async () => {
+  it('reject, resubmit and approve keeps every decision in order', async () => {
     const article = await createArticle('doctor')
 
     await submitForReview(actors.doctor, article.id)

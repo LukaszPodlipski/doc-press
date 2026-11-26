@@ -75,7 +75,7 @@ async function stored(id: string) {
 }
 
 describe('listing and reading', () => {
-  it('FR15: the admin list has articles of every doctor in every status, with the author', async () => {
+  it('the admin list has articles of every doctor in every status, with the author', async () => {
     const draft = await articleIn('draft')
     const published = await articleIn('published', 'otherDoctor')
 
@@ -93,7 +93,7 @@ describe('listing and reading', () => {
     })
   })
 
-  it("FR15: the admin reads another doctor's article with its review history", async () => {
+  it("the admin reads another doctor's article with its review history", async () => {
     const article = await articleIn('rejected')
     const reviewer = await db.query.users.findFirst({
       where: eq(schema.users.email, demoAccounts.reviewer.email),
@@ -115,7 +115,7 @@ describe('listing and reading', () => {
     })
   })
 
-  it.each([crypto.randomUUID(), 'not-a-uuid'])('FR15: an unknown id %s gives 404', async (id) => {
+  it.each([crypto.randomUUID(), 'not-a-uuid'])('an unknown id %s gives 404', async (id) => {
     expect((await api('admin', 'GET', `/${id}`)).status).toBe(404)
     expect((await api('admin', 'PUT', `/${id}`, input('Cokolwiek'))).status).toBe(404)
   })
@@ -123,7 +123,7 @@ describe('listing and reading', () => {
 
 describe('editing', () => {
   it.each(['draft', 'in_review', 'rejected'] as const)(
-    'FR15: the admin edits an article in %s, the status stays and the slug follows the title',
+    'the admin edits an article in %s, the status stays and the slug follows the title',
     async (status) => {
       const article = await articleIn(status)
       const title = uniqueTitle('Szczepienia po pięćdziesiątce')
@@ -142,7 +142,7 @@ describe('editing', () => {
     },
   )
 
-  it('FR15, NFR4: an edited published article stays published under the same address', async () => {
+  it('an edited published article stays published under the same address', async () => {
     const article = await articleIn('published')
     const before = await stored(article.id)
 
@@ -158,7 +158,7 @@ describe('editing', () => {
     })
   })
 
-  it('NFR4: the admin cannot change the status, author or slug through the body', async () => {
+  it('the admin cannot change the status, author or slug through the body', async () => {
     const article = await articleIn('in_review')
     const other = await articleIn('draft', 'otherDoctor')
 
@@ -179,7 +179,7 @@ describe('editing', () => {
     })
   })
 
-  it('FR15: invalid input and unknown categories are refused', async () => {
+  it('invalid input and unknown categories are refused', async () => {
     const article = await articleIn('draft')
 
     const invalid = await api('admin', 'PUT', `/${article.id}`, input(' a '))
@@ -196,7 +196,7 @@ describe('editing', () => {
 
 describe('access', () => {
   it.each(['doctor', 'reviewer'] as const)(
-    'NFR3: %s cannot use the admin article endpoints',
+    '%s cannot use the admin article endpoints',
     async (account) => {
       const article = await articleIn('published', 'doctor')
 
@@ -209,7 +209,7 @@ describe('access', () => {
     },
   )
 
-  it('NFR2: without a session the admin article endpoints answer 401', async () => {
+  it('without a session the admin article endpoints answer 401', async () => {
     const article = await articleIn('draft')
 
     expect((await api(null, 'GET', '')).status).toBe(401)

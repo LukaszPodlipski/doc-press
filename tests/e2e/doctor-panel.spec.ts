@@ -11,7 +11,7 @@ function article(page: Page, title: string) {
 test.describe('doctor', () => {
   test.use({ storageState: storageStatePath('doctor') })
 
-  test('FR4: a rejected article shows the reviewer comment in the list', async ({ page }) => {
+  test('a rejected article shows the reviewer comment in the list', async ({ page }) => {
     const { title } = await createArticle('rejected')
 
     await gotoHydrated(page, '/panel/articles')
@@ -22,7 +22,7 @@ test.describe('doctor', () => {
     await expect(row.getByText(REVIEWER_COMMENT)).toBeVisible()
   })
 
-  test('FR2: a doctor sends a rejected article back to review', async ({ page }) => {
+  test('a doctor sends a rejected article back to review', async ({ page }) => {
     const { title } = await createArticle('rejected')
 
     await gotoHydrated(page, '/panel/articles')
@@ -34,7 +34,7 @@ test.describe('doctor', () => {
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
   })
 
-  test('FR1: a doctor deletes a draft after confirming', async ({ page }) => {
+  test('a doctor deletes a draft after confirming', async ({ page }) => {
     const { title } = await createArticle('draft')
 
     await gotoHydrated(page, '/panel/articles')
@@ -49,9 +49,7 @@ test.describe('doctor', () => {
 test.describe('reviewer', () => {
   test.use({ storageState: storageStatePath('reviewer') })
 
-  test("NFR3: a reviewer opening the doctor's list is sent to the review queue", async ({
-    page,
-  }) => {
+  test("a reviewer opening the doctor's list is sent to the review queue", async ({ page }) => {
     await page.goto('/panel/articles')
 
     await page.waitForURL('/panel/reviews')

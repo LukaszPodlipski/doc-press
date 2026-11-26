@@ -10,7 +10,7 @@ test.describe('logged out', () => {
   ] as const
 
   for (const { account, label } of roles) {
-    test(`FR9: ${account} logs in through the form and lands in the panel`, async ({ page }) => {
+    test(`${account} logs in through the form and lands in the panel`, async ({ page }) => {
       await login(page, account)
 
       await expect(
@@ -22,9 +22,7 @@ test.describe('logged out', () => {
     })
   }
 
-  test('NFR2: a wrong password shows an error and keeps the user on the login page', async ({
-    page,
-  }) => {
+  test('a wrong password shows an error and keeps the user on the login page', async ({ page }) => {
     await gotoHydrated(page, '/login')
     await fillLoginForm(page, demoAccounts.doctor.email, 'wrong-password')
 
@@ -32,7 +30,7 @@ test.describe('logged out', () => {
     await expect(page).toHaveURL('/login')
   })
 
-  test('FR7: a deactivated account cannot log in', async ({ page }) => {
+  test('a deactivated account cannot log in', async ({ page }) => {
     await gotoHydrated(page, '/login')
     await fillLoginForm(page, demoAccounts.inactiveDoctor.email)
 
@@ -40,9 +38,7 @@ test.describe('logged out', () => {
     await expect(page).toHaveURL('/login')
   })
 
-  test('NFR2: an empty form is stopped by validation before reaching the server', async ({
-    page,
-  }) => {
+  test('an empty form is stopped by validation before reaching the server', async ({ page }) => {
     await gotoHydrated(page, '/login')
     const loginRequest = page
       .waitForRequest('**/api/auth/login', { timeout: 1000 })
@@ -55,7 +51,7 @@ test.describe('logged out', () => {
     expect(await loginRequest).toBeNull()
   })
 
-  test('NFR2: the panel without a session redirects to login and back after logging in', async ({
+  test('the panel without a session redirects to login and back after logging in', async ({
     page,
   }) => {
     await page.goto('/panel')
@@ -68,7 +64,7 @@ test.describe('logged out', () => {
     await expect(page.getByRole('heading', { name: 'Do recenzji' })).toBeVisible()
   })
 
-  test('NFR2: the redirect target must be a panel path', async ({ page }) => {
+  test('the redirect target must be a panel path', async ({ page }) => {
     await gotoHydrated(page, '/login?redirect=https://example.com')
     await fillLoginForm(page, demoAccounts.doctor.email)
 
@@ -79,15 +75,13 @@ test.describe('logged out', () => {
 test.describe('logged in', () => {
   test.use({ storageState: storageStatePath('doctor') })
 
-  test('NFR2: a logged-in user opening the login page goes straight to the panel', async ({
-    page,
-  }) => {
+  test('a logged-in user opening the login page goes straight to the panel', async ({ page }) => {
     await page.goto('/login')
 
     await page.waitForURL('/panel/articles')
   })
 
-  test('NFR2: logging out ends the session', async ({ page }) => {
+  test('logging out ends the session', async ({ page }) => {
     await gotoHydrated(page, '/panel')
     await page.getByRole('button', { name: 'Wyloguj się' }).click()
     await page.waitForURL('/login')

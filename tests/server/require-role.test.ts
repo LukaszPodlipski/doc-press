@@ -42,7 +42,7 @@ function updateUser(values: Partial<typeof schema.users.$inferInsert>) {
 }
 
 describe('requireRole', () => {
-  it('NFR3: a role change takes effect without logging in again', async () => {
+  it('a role change takes effect without logging in again', async () => {
     await updateUser({ role: 'reviewer', isActive: true })
     const cookie = await login(email)
     expect((await request(cookie, 'GET', '/api/panel/reviews')).status).toBe(200)
@@ -52,7 +52,7 @@ describe('requireRole', () => {
     expect((await request(cookie, 'GET', '/api/panel/reviews')).status).toBe(403)
   })
 
-  it('FR7, NFR2: a deactivated account loses access at once and its session is cleared', async () => {
+  it('a deactivated account loses access at once and its session is cleared', async () => {
     await updateUser({ role: 'reviewer', isActive: true })
     const cookie = await login(email)
 
@@ -66,7 +66,7 @@ describe('requireRole', () => {
     expect(cleared?.split(';')[0]).toBe('nuxt-session=')
   })
 
-  it('FR7: the session endpoint stops reporting a deactivated or changed account', async () => {
+  it('the session endpoint stops reporting a deactivated or changed account', async () => {
     await updateUser({ role: 'reviewer', isActive: true })
     const cookie = await login(email)
 

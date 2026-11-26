@@ -8,7 +8,7 @@ function row(page: Page, title: string) {
 test.describe('admin', () => {
   test.use({ storageState: storageStatePath('admin') })
 
-  test('FR15: the admin finds any article by title and status', async ({ page }) => {
+  test('the admin finds any article by title and status', async ({ page }) => {
     const { title } = await createArticle('in_review')
 
     await gotoHydrated(page, '/panel/admin/articles')
@@ -22,7 +22,7 @@ test.describe('admin', () => {
     await expect(page.getByText('Żaden artykuł nie pasuje do filtrów.')).toBeVisible()
   })
 
-  test('FR15: the admin edits a published article and it stays published', async ({ page }) => {
+  test('the admin edits a published article and it stays published', async ({ page }) => {
     const { id, title } = await createArticle('published')
     const edited = `${title} – poprawka redakcji`
 
@@ -41,7 +41,7 @@ test.describe('admin', () => {
     await expect(page.getByText('Opublikowany', { exact: true })).toBeVisible()
   })
 
-  test('FR3, FR15: the admin reviews an article from its page', async ({ page }) => {
+  test('the admin reviews an article from its page', async ({ page }) => {
     const { id, title } = await createArticle('in_review')
 
     await gotoHydrated(page, `/panel/admin/articles/${id}`)
@@ -56,7 +56,7 @@ test.describe('admin', () => {
     await expect(row(page, title)).toContainText('Opublikowany')
   })
 
-  test('NFR3: the admin opening the review queue lands on the article list', async ({ page }) => {
+  test('the admin opening the review queue lands on the article list', async ({ page }) => {
     await page.goto('/panel/reviews')
 
     await page.waitForURL('/panel/admin/articles')
@@ -68,9 +68,7 @@ for (const account of ['doctor', 'reviewer'] as const) {
   test.describe(account, () => {
     test.use({ storageState: storageStatePath(account) })
 
-    test(`NFR3: a ${account} opening the admin article list is sent to their panel`, async ({
-      page,
-    }) => {
+    test(`a ${account} opening the admin article list is sent to their panel`, async ({ page }) => {
       await page.goto('/panel/admin/articles')
 
       await page.waitForURL(account === 'doctor' ? '/panel/articles' : '/panel/reviews')

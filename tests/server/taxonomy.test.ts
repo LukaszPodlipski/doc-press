@@ -10,7 +10,7 @@ await setup({
 })
 
 describe('taxonomy', () => {
-  it('FR6: a doctor gets categories and tags sorted by Polish names', async () => {
+  it('a doctor gets categories and tags sorted by Polish names', async () => {
     const response = await request(
       await login(demoAccounts.doctor.email),
       'GET',

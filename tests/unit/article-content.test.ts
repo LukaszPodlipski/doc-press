@@ -7,7 +7,7 @@ const link = (href: string) =>
   doc({ type: 'paragraph', content: [text('tu', [{ type: 'link', attrs: { href } }])] })
 
 describe('isArticleContent', () => {
-  it('FR1: accepts an empty document and every block the editor offers', () => {
+  it('accepts an empty document and every block the editor offers', () => {
     expect(isArticleContent(doc())).toBe(true)
     expect(
       isArticleContent(
@@ -26,14 +26,14 @@ describe('isArticleContent', () => {
     ).toBe(true)
   })
 
-  it('FR1: refuses anything that is not a document', () => {
+  it('refuses anything that is not a document', () => {
     expect(isArticleContent(null)).toBe(false)
     expect(isArticleContent('<p>tekst</p>')).toBe(false)
     expect(isArticleContent({ type: 'paragraph' })).toBe(false)
     expect(isArticleContent(doc('tekst'))).toBe(false)
   })
 
-  it('FR1: refuses nodes and marks outside the editor set', () => {
+  it('refuses nodes and marks outside the editor set', () => {
     expect(isArticleContent(doc({ type: 'image', attrs: { src: '/a.png' } }))).toBe(false)
     expect(isArticleContent(doc({ type: 'codeBlock' }))).toBe(false)
     expect(
@@ -41,14 +41,14 @@ describe('isArticleContent', () => {
     ).toBe(false)
   })
 
-  it('FR1: allows heading levels 2 to 4 only, h1 is the title', () => {
+  it('allows heading levels 2 to 4 only, h1 is the title', () => {
     const heading = (level: unknown) => doc({ type: 'heading', attrs: { level }, content: [] })
     expect([2, 3, 4].every((level) => isArticleContent(heading(level)))).toBe(true)
     expect(isArticleContent(heading(1))).toBe(false)
     expect(isArticleContent(heading('2'))).toBe(false)
   })
 
-  it('NFR2: allows web, mail and site links but no script urls', () => {
+  it('allows web, mail and site links but no script urls', () => {
     expect(isArticleContent(link('https://pacjent.gov.pl'))).toBe(true)
     expect(isArticleContent(link('mailto:redakcja@docpress.pl'))).toBe(true)
     expect(isArticleContent(link('/articles/jak-mierzyc-cisnienie'))).toBe(true)
@@ -58,7 +58,7 @@ describe('isArticleContent', () => {
     expect(isArticleContent(link('//evil.example'))).toBe(false)
   })
 
-  it('NFR2: refuses a document nested deeper than the editor would ever go', () => {
+  it('refuses a document nested deeper than the editor would ever go', () => {
     let node: unknown = { type: 'paragraph' }
     for (let i = 0; i < 40; i++) node = { type: 'blockquote', content: [node] }
     expect(isArticleContent(doc(node))).toBe(false)

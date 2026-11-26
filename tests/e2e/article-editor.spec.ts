@@ -7,9 +7,7 @@ function body(page: Page) {
   return page.getByRole('textbox', { name: 'Treść artykułu' })
 }
 
-test('FR1, FR6: a doctor writes a new draft with a heading from the slash menu', async ({
-  page,
-}) => {
+test('a doctor writes a new draft with a heading from the slash menu', async ({ page }) => {
   const title = `E2E ${crypto.randomUUID().slice(0, 8)} Przygotowanie do badania krwi`
 
   await gotoHydrated(page, '/panel/articles')
@@ -37,7 +35,7 @@ test('FR1, FR6: a doctor writes a new draft with a heading from the slash menu',
   await expect(body(page).getByRole('heading', { level: 2 })).toHaveText('Co zabrać ze sobą')
 })
 
-test('FR1: a draft needs a title and a category before it is saved', async ({ page }) => {
+test('a draft needs a title and a category before it is saved', async ({ page }) => {
   await gotoHydrated(page, '/panel/articles/new')
 
   await page.getByRole('button', { name: 'Zapisz szkic' }).click()
@@ -47,7 +45,7 @@ test('FR1: a draft needs a title and a category before it is saved', async ({ pa
   await expect(page).toHaveURL('/panel/articles/new')
 })
 
-test('FR4, FR2: a doctor revises a rejected article under the reviewer comment and resubmits it', async ({
+test('a doctor revises a rejected article under the reviewer comment and resubmits it', async ({
   page,
 }) => {
   const { id, title } = await createArticle('rejected')
@@ -68,7 +66,7 @@ test('FR4, FR2: a doctor revises a rejected article under the reviewer comment a
   await expect(page.getByRole('heading', { name: revised })).toBeVisible()
 })
 
-test('NFR4: an article in review opens read-only, without editing actions', async ({ page }) => {
+test('an article in review opens read-only, without editing actions', async ({ page }) => {
   const { id, title } = await createArticle('in_review')
 
   await gotoHydrated(page, `/panel/articles/${id}`)

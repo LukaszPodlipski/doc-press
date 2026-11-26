@@ -73,7 +73,7 @@ async function setStatus(id: string, status: ArticleStatus) {
 }
 
 describe('creating drafts', () => {
-  it('FR1, FR6: a doctor creates a draft with a category and tags', async () => {
+  it('a doctor creates a draft with a category and tags', async () => {
     const article = await createDraft()
 
     expect(article).toMatchObject({
@@ -89,7 +89,7 @@ describe('creating drafts', () => {
     )
   })
 
-  it('FR1: two drafts with the same title get different slugs', async () => {
+  it('two drafts with the same title get different slugs', async () => {
     const suffix = crypto.randomUUID().slice(0, 8)
     const title = `Ból głowy ${suffix}`
     const first = await createDraft('doctor', draftInput(title))
@@ -100,7 +100,7 @@ describe('creating drafts', () => {
     expect(second.slug).toBe(`bol-glowy-${suffix}-2`)
   })
 
-  it('FR1: invalid input is refused with the field issues', async () => {
+  it('invalid input is refused with the field issues', async () => {
     const response = await api('doctor', 'POST', '', { ...draftInput(' a '), categoryId: 'x' })
 
     expect(response.status).toBe(422)
@@ -126,7 +126,7 @@ describe('creating drafts', () => {
         ],
       },
     ],
-  ])('FR1, NFR2: content with %s is refused', async (_, node) => {
+  ])('content with %s is refused', async (_, node) => {
     const response = await api('doctor', 'POST', '', {
       ...draftInput(),
       content: { type: 'doc', content: [node] },
@@ -137,7 +137,7 @@ describe('creating drafts', () => {
     expect(data.issues.map((issue: { path: string[] }) => issue.path[0])).toEqual(['content'])
   })
 
-  it('NFR4: status, author, slug and publication date cannot be set from the body', async () => {
+  it('status, author, slug and publication date cannot be set from the body', async () => {
     const otherUser = await db.query.users.findFirst({
       where: eq(schema.users.email, demoAccounts.otherDoctor.email),
     })
@@ -175,7 +175,7 @@ describe('creating drafts', () => {
   it.each([
     ['category', { categoryId: crypto.randomUUID() }],
     ['tag', { tagIds: [crypto.randomUUID()] }],
-  ])('FR6: an unknown %s is refused', async (_, override) => {
+  ])('an unknown %s is refused', async (_, override) => {
     const response = await api('doctor', 'POST', '', { ...draftInput(), ...override })
 
     expect(response.status).toBe(422)
@@ -183,7 +183,7 @@ describe('creating drafts', () => {
 })
 
 describe('reading own articles', () => {
-  it("FR1: the list contains the doctor's own articles only", async () => {
+  it("the list contains the doctor's own articles only", async () => {
     const own = await createDraft()
     const foreign = await createDraft('otherDoctor')
 
@@ -195,7 +195,7 @@ describe('reading own articles', () => {
     expect(ids).not.toContain(foreign.id)
   })
 
-  it('FR4: a rejected article comes back with the reviewer comment', async () => {
+  it('a rejected article comes back with the reviewer comment', async () => {
     const article = await createDraft()
     await setStatus(article.id, 'rejected')
     const reviewer = await db.query.users.findFirst({
@@ -221,13 +221,13 @@ describe('reading own articles', () => {
     })
   })
 
-  it.each([crypto.randomUUID(), 'not-a-uuid'])('FR1: an unknown id %s gives 404', async (id) => {
+  it.each([crypto.randomUUID(), 'not-a-uuid'])('an unknown id %s gives 404', async (id) => {
     expect((await api('doctor', 'GET', `/${id}`)).status).toBe(404)
   })
 })
 
 describe('editing drafts', () => {
-  it('FR1, FR6: a doctor edits their draft and the slug follows the title', async () => {
+  it('a doctor edits their draft and the slug follows the title', async () => {
     const article = await createDraft()
     const title = `Nadciśnienie u młodych ${crypto.randomUUID().slice(0, 8)}`
 
@@ -247,7 +247,7 @@ describe('editing drafts', () => {
     })
   })
 
-  it('FR4: a doctor revises a rejected article', async () => {
+  it('a doctor revises a rejected article', async () => {
     const article = await createDraft()
     await setStatus(article.id, 'rejected')
 
@@ -258,7 +258,7 @@ describe('editing drafts', () => {
   })
 
   it.each(['in_review', 'published'] as const)(
-    'NFR4: an article in %s cannot be edited',
+    'an article in %s cannot be edited',
     async (status) => {
       const article = await createDraft()
       await setStatus(article.id, status)
@@ -275,7 +275,7 @@ describe('editing drafts', () => {
 })
 
 describe('deleting drafts', () => {
-  it('FR1: a doctor deletes their draft', async () => {
+  it('a doctor deletes their draft', async () => {
     const article = await createDraft()
 
     expect((await api('doctor', 'DELETE', `/${article.id}`)).status).toBe(204)
@@ -283,7 +283,7 @@ describe('deleting drafts', () => {
   })
 
   it.each(['rejected', 'in_review', 'published'] as const)(
-    'FR1: an article in %s cannot be deleted',
+    'an article in %s cannot be deleted',
     async (status) => {
       const article = await createDraft()
       await setStatus(article.id, status)
@@ -294,7 +294,7 @@ describe('deleting drafts', () => {
 })
 
 describe('submitting for review', () => {
-  it('FR2: a doctor submits their draft and can no longer edit it', async () => {
+  it('a doctor submits their draft and can no longer edit it', async () => {
     const article = await createDraft()
 
     const response = await api('doctor', 'POST', `/${article.id}/submit`)
@@ -306,26 +306,23 @@ describe('submitting for review', () => {
 })
 
 describe('access', () => {
-  it("NFR3: a doctor cannot read, edit, delete or submit another doctor's article", async () => {
+  it("a doctor cannot read, edit, delete or submit another doctor's article", async () => {
     const article = await createDraft('otherDoctor')
 
     expect(await byIdStatuses('doctor', article.id)).toEqual([403, 403, 403, 403])
     expect(await storedStatus(article.id)).toBe('draft')
   })
 
-  it.each(['reviewer', 'admin'] as const)(
-    'NFR3: %s cannot use the doctor endpoints',
-    async (account) => {
-      const article = await createDraft()
+  it.each(['reviewer', 'admin'] as const)('%s cannot use the doctor endpoints', async (account) => {
+    const article = await createDraft()
 
-      expect((await api(account, 'GET', '')).status).toBe(403)
-      expect((await api(account, 'POST', '', draftInput())).status).toBe(403)
-      expect(await byIdStatuses(account, article.id)).toEqual([403, 403, 403, 403])
-      expect(await storedStatus(article.id)).toBe('draft')
-    },
-  )
+    expect((await api(account, 'GET', '')).status).toBe(403)
+    expect((await api(account, 'POST', '', draftInput())).status).toBe(403)
+    expect(await byIdStatuses(account, article.id)).toEqual([403, 403, 403, 403])
+    expect(await storedStatus(article.id)).toBe('draft')
+  })
 
-  it('NFR2: without a session the endpoints answer 401', async () => {
+  it('without a session the endpoints answer 401', async () => {
     const article = await createDraft()
 
     expect((await api(null, 'GET', '')).status).toBe(401)

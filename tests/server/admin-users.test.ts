@@ -95,7 +95,7 @@ async function loginStatus(email: string, password = 'Bezpieczne1!') {
 }
 
 describe('creating accounts', () => {
-  it('FR8: the admin creates a reviewer account that can log in and review', async () => {
+  it('the admin creates a reviewer account that can log in and review', async () => {
     const input = reviewerInput()
 
     const user = await create(input)
@@ -113,7 +113,7 @@ describe('creating accounts', () => {
     expect((await request(cookie, 'GET', '/api/panel/reviews')).status).toBe(200)
   })
 
-  it('FR7, FR10: the admin creates a doctor account with a profile and specializations', async () => {
+  it('the admin creates a doctor account with a profile and specializations', async () => {
     const input = doctorInput()
 
     const user = await create(input)
@@ -138,7 +138,7 @@ describe('creating accounts', () => {
     expect((await request(cookie, 'GET', '/api/panel/articles')).status).toBe(200)
   })
 
-  it('FR7: the new accounts appear in the admin list', async () => {
+  it('the new accounts appear in the admin list', async () => {
     const doctor = await create(doctorInput())
 
     const response = await api('admin', 'GET', '/users')
@@ -152,7 +152,7 @@ describe('creating accounts', () => {
     expect(list.find(({ email }) => email === demoAccounts.reviewer.email)).toBeDefined()
   })
 
-  it('NFR2: the password is stored as a hash and the email is normalized', async () => {
+  it('the password is stored as a hash and the email is normalized', async () => {
     const input = { ...reviewerInput(), email: uniqueEmail('Wielkie.Litery') }
 
     const user = await create(input)
@@ -164,7 +164,7 @@ describe('creating accounts', () => {
     expect(stored!.passwordHash.length).toBeGreaterThan(40)
   })
 
-  it('FR7: an email or a PWZ number that is already taken is refused', async () => {
+  it('an email or a PWZ number that is already taken is refused', async () => {
     const existing = await create(doctorInput())
 
     const sameEmail = await api('admin', 'POST', '/users', {
@@ -187,7 +187,7 @@ describe('creating accounts', () => {
     ['no specialization', { specializationIds: [] }, 'specializationIds'],
     ['a short password', { password: 'krótkie' }, 'password'],
     ['a missing last name', { lastName: ' ' }, 'lastName'],
-  ])('FR7: a doctor with %s is refused', async (_, override, field) => {
+  ])('a doctor with %s is refused', async (_, override, field) => {
     const response = await api('admin', 'POST', '/users', { ...doctorInput(), ...override })
 
     expect(response.status).toBe(422)
@@ -195,7 +195,7 @@ describe('creating accounts', () => {
     expect(data.issues.map((issue: { path: string[] }) => issue.path[0])).toEqual([field])
   })
 
-  it('FR8: a reviewer without a first and last name is refused', async () => {
+  it('a reviewer without a first and last name is refused', async () => {
     const response = await api('admin', 'POST', '/users', {
       ...reviewerInput(),
       firstName: '',
@@ -210,7 +210,7 @@ describe('creating accounts', () => {
     ])
   })
 
-  it('FR7: an unknown specialization is refused', async () => {
+  it('an unknown specialization is refused', async () => {
     const response = await api('admin', 'POST', '/users', {
       ...doctorInput(),
       specializationIds: [crypto.randomUUID()],
@@ -221,7 +221,7 @@ describe('creating accounts', () => {
 })
 
 describe('deactivating accounts', () => {
-  it('FR7: a deactivated doctor cannot log in and loses the open session', async () => {
+  it('a deactivated doctor cannot log in and loses the open session', async () => {
     const input = doctorInput()
     const doctor = await create(input)
     const session = await login(input.email, input.password)
@@ -234,7 +234,7 @@ describe('deactivating accounts', () => {
     expect((await request(session, 'GET', '/api/panel/articles')).status).toBe(401)
   })
 
-  it('FR7: a deactivated account can be activated again', async () => {
+  it('a deactivated account can be activated again', async () => {
     const input = reviewerInput()
     const reviewer = await create(input)
     await api('admin', 'PATCH', `/users/${reviewer.id}`, { isActive: false })
@@ -245,7 +245,7 @@ describe('deactivating accounts', () => {
     expect(await loginStatus(input.email)).toBe(200)
   })
 
-  it('FR7: the admin cannot deactivate their own account', async () => {
+  it('the admin cannot deactivate their own account', async () => {
     const admin = await db.query.users.findFirst({
       where: eq(schema.users.email, demoAccounts.admin.email),
     })
@@ -256,11 +256,11 @@ describe('deactivating accounts', () => {
     expect(await loginStatus(demoAccounts.admin.email, DEMO_PASSWORD)).toBe(200)
   })
 
-  it.each([crypto.randomUUID(), 'not-a-uuid'])('FR7: an unknown id %s gives 404', async (id) => {
+  it.each([crypto.randomUUID(), 'not-a-uuid'])('an unknown id %s gives 404', async (id) => {
     expect((await api('admin', 'PATCH', `/users/${id}`, { isActive: false })).status).toBe(404)
   })
 
-  it('FR7: an invalid status body is refused', async () => {
+  it('an invalid status body is refused', async () => {
     const reviewer = await create(reviewerInput())
 
     const response = await api('admin', 'PATCH', `/users/${reviewer.id}`, { isActive: 'nie' })
@@ -271,7 +271,7 @@ describe('deactivating accounts', () => {
 
 describe('access', () => {
   it.each(['doctor', 'reviewer'] as const)(
-    'NFR3: %s cannot list, create or deactivate accounts',
+    '%s cannot list, create or deactivate accounts',
     async (account) => {
       const target = await db.query.users.findFirst({
         where: eq(schema.users.email, demoAccounts.otherDoctor.email),
@@ -287,7 +287,7 @@ describe('access', () => {
     },
   )
 
-  it('NFR2: without a session the account endpoints answer 401', async () => {
+  it('without a session the account endpoints answer 401', async () => {
     expect((await api(null, 'GET', '/users')).status).toBe(401)
     expect((await api(null, 'GET', '/specializations')).status).toBe(401)
     expect((await api(null, 'POST', '/users', reviewerInput())).status).toBe(401)

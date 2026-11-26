@@ -16,11 +16,11 @@ describe('article workflow transitions', () => {
     ['in_review', 'reject', 'rejected'],
   ]
 
-  it.each(allowed)('FR2, FR3: %s --%s--> %s', (from, action, to) => {
+  it.each(allowed)('%s --%s--> %s', (from, action, to) => {
     expect(nextStatus(from, action)).toBe(to)
   })
 
-  it('NFR4: every other transition is refused', () => {
+  it('every other transition is refused', () => {
     const actions: WorkflowAction[] = ['submit', 'approve', 'reject']
     for (const status of ARTICLE_STATUSES) {
       for (const action of actions) {
@@ -30,16 +30,16 @@ describe('article workflow transitions', () => {
     }
   })
 
-  it('NFR4: nothing leaves the published status', () => {
+  it('nothing leaves the published status', () => {
     expect(availableActions('doctor', 'published')).toEqual([])
     expect(availableActions('reviewer', 'published')).toEqual([])
   })
 
-  it('FR1: only drafts and rejected articles are editable', () => {
+  it('only drafts and rejected articles are editable', () => {
     expect(ARTICLE_STATUSES.filter(isEditable)).toEqual(['draft', 'rejected'])
   })
 
-  it('NFR3: actions depend on the role', () => {
+  it('actions depend on the role', () => {
     expect(availableActions('doctor', 'draft')).toEqual(['submit'])
     expect(availableActions('reviewer', 'draft')).toEqual([])
     expect(availableActions('reviewer', 'in_review')).toEqual(['approve', 'reject'])
@@ -47,7 +47,7 @@ describe('article workflow transitions', () => {
     expect(availableActions('admin', 'draft')).toEqual([])
   })
 
-  it('FR3: an admin reviews like a reviewer', () => {
+  it('an admin reviews like a reviewer', () => {
     for (const status of ARTICLE_STATUSES) {
       expect(availableActions('admin', status)).toEqual(availableActions('reviewer', status))
     }
