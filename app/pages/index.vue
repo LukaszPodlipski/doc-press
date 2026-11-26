@@ -28,7 +28,9 @@ const [{ data: latestArticles }, { data: categories }, { data: doctors }] = awai
 
 const featured = computed(() => latestArticles.value?.items[0])
 const latest = computed(() => latestArticles.value?.items.slice(1) ?? [])
-const featuredDoctors = computed(() => doctors.value.slice(0, 6))
+const featuredDoctors = computed(() =>
+  doctors.value.filter(({ articleCount }) => articleCount > 0).slice(0, 6),
+)
 
 const query = ref('')
 

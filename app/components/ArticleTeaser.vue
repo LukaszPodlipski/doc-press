@@ -11,8 +11,9 @@ const props = withDefaults(
     }
     level?: 2 | 3
     showCategory?: boolean
+    showAuthor?: boolean
   }>(),
-  { level: 3, showCategory: false },
+  { level: 3, showCategory: false, showAuthor: true },
 )
 
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
@@ -41,12 +42,14 @@ const author = computed(() => {
     </component>
     <p class="mt-1.5 line-clamp-2 text-base text-muted">{{ article.excerpt }}</p>
     <p class="mt-2 text-sm text-muted">
-      <NuxtLink
-        :to="`/doctors/${article.doctor.id}`"
-        class="font-medium text-default hover:text-primary"
-      >
-        {{ author }}</NuxtLink
-      >, {{ article.doctor.specializations.join(', ') }} ·
+      <template v-if="showAuthor">
+        <NuxtLink
+          :to="`/doctors/${article.doctor.id}`"
+          class="font-medium text-default hover:text-primary"
+        >
+          {{ author }}</NuxtLink
+        >, {{ article.doctor.specializations.join(', ') }} ·
+      </template>
       <time :datetime="article.publishedAt" class="whitespace-nowrap">
         {{ dateFormat.format(new Date(article.publishedAt)) }}
       </time>

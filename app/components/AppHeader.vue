@@ -13,7 +13,6 @@ const account = computed(() =>
 const items = computed<NavigationMenuItem[]>(() => [
   { label: 'Artykuły', to: '/articles', active: route.path.startsWith('/articles') },
   { label: 'Lekarze', to: '/doctors', active: route.path.startsWith('/doctors') },
-  { label: 'Kategorie', to: '/categories', active: route.path.startsWith('/categories') },
 ])
 </script>
 

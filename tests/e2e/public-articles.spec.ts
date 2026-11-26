@@ -76,3 +76,56 @@ test('the home page lists the latest published articles', async ({ page, request
     await expect(latest.getByRole('link', { name: title })).toBeVisible()
   }
 })
+
+test('a search from the home page shows the matching articles', async ({ page }) => {
+  const { title } = await publishArticle()
+  const word = title.split(' ')[1]!
+
+  await gotoHydrated(page, '/')
+  await page.getByLabel('Co cię niepokoi?').fill(word.toUpperCase())
+  await page.getByLabel('Co cię niepokoi?').press('Enter')
+
+  await page.waitForURL(/\/articles\?q=/)
+  await expect(page.getByRole('link', { name: title })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('article')).toHaveCount(1)
+  await expect(page.getByRole('searchbox', { name: 'Szukaj w artykułach' })).toHaveValue(
+    word.toUpperCase(),
+  )
+})
+
+test('picking a doctor narrows the article list', async ({ page, request }) => {
+  const doctors = await (await request.get('/api/doctors')).json()
+  const anna = doctors.find(({ name }: { name: string }) => name === 'Anna Nowicka')
+  await gotoHydrated(page, '/articles')
+
+  await page.getByRole('combobox', { name: 'Lekarz' }).click()
+  await page.getByRole('option', { name: /Anna Nowicka/ }).click()
+
+  await page.waitForURL(`/articles?doctor=${anna.id}`)
+  const articles = page.getByRole('main').getByRole('article')
+  await expect(articles.first()).toBeVisible()
+  for (const article of await articles.all()) {
+    await expect(article).toContainText('Anna Nowicka')
+  }
+})
+
+test('a doctor profile opens from the doctor list and shows their articles', async ({ page }) => {
+  const { title } = await publishArticle()
+
+  await gotoHydrated(page, '/doctors')
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Kategorie' })).toHaveCount(0)
+  await page.getByRole('link', { name: /^Profil: dr n\. med\.\sAnna Nowicka/ }).click()
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^dr n\. med\.\sAnna Nowicka$/ }),
+  ).toBeVisible()
+  await expect(page.getByText(/PWZ\s\d{7}/)).toBeVisible()
+  await expect(page.getByRole('link', { name: title })).toBeVisible()
+})
+
+test('an unknown doctor profile gives 404', async ({ page }) => {
+  const response = await page.goto(`/doctors/${crypto.randomUUID()}`)
+
+  expect(response?.status()).toBe(404)
+  await expect(page.getByRole('heading', { name: 'Nie znaleźliśmy tej strony' })).toBeVisible()
+})

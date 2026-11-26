@@ -276,12 +276,105 @@ describe('sections and doctors', () => {
     expect(quiet.articleCount).toBe(total)
   })
 
-  it('doctors without published articles are not listed', async () => {
-    const doctors = await json<{ name: string }[]>('/api/doctors')
+  it('every doctor is listed with the number of published articles', async () => {
+    const doctors = await json<{ name: string; articleCount: number }[]>('/api/doctors')
 
-    const names = doctors.map(({ name }) => name)
-    expect(names).not.toContain('Małgorzata Szczepańska-Wróblewska')
-    expect(names).toContain('Anna Nowicka')
+    expect(doctors.find(({ name }) => name === 'Małgorzata Szczepańska-Wróblewska')).toMatchObject({
+      articleCount: 0,
+    })
+    expect(doctors.find(({ name }) => name === 'Anna Nowicka')!.articleCount).toBeGreaterThan(0)
+  })
+})
+
+describe('doctor profile', () => {
+  type Profile = {
+    id: string
+    name: string
+    pwz: string
+    bio: string | null
+    specializations: string[]
+    articleCount: number
+  }
+
+  it('the profile shows the bio, the stamp data and the published article count', async () => {
+    const id = await quietDoctorWith(1)
+
+    const profile = await json<Profile>(`/api/doctors/${id}`)
+
+    expect(profile.bio).toBeTruthy()
+    expect(profile.pwz).toMatch(/^\d{7}$/)
+    expect(profile.specializations.length).toBeGreaterThan(0)
+    const { total } = await json<ArticleList>(`/api/articles?doctor=${id}&limit=1`)
+    expect(profile.articleCount).toBe(total)
+    expect(Object.keys(profile)).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/email|userId|isActive|passwordHash/)]),
+    )
+  })
+
+  it('a doctor without articles still has a public profile', async () => {
+    const doctors = await json<{ id: string; name: string }[]>('/api/doctors')
+    const { id } = doctors.find(({ name }) => name === 'Małgorzata Szczepańska-Wróblewska')!
+
+    const profile = await json<Profile>(`/api/doctors/${id}`)
+
+    expect(profile).toMatchObject({ name: 'Małgorzata Szczepańska-Wróblewska', articleCount: 0 })
+  })
+
+  it.each([crypto.randomUUID(), 'not-a-uuid'])('an unknown doctor %s gives 404', async (id) => {
+    expect((await get(`/api/doctors/${id}`)).status).toBe(404)
+  })
+})
+
+describe('search', () => {
+  const token = () => Math.random().toString(36).slice(2, 10).replace(/\d/g, 'k')
+  const search = (query: string) =>
+    json<ArticleList>(`/api/articles?q=${encodeURIComponent(query)}`)
+
+  it('search ignores letter case and Polish diacritics', async () => {
+    const word = token()
+    const article = await publish(cookies.doctor, `Żółtaczka u dorosłych ${word}`)
+
+    for (const query of [`żółtaczka ${word}`, `ZOLTACZKA ${word.toUpperCase()}`]) {
+      const { items } = await search(query)
+      expect(
+        items.map(({ slug }) => slug),
+        query,
+      ).toEqual([article.slug])
+    }
+  })
+
+  it('search looks into the article text and needs every word to match', async () => {
+    const [inTitle, inText] = [token(), token()]
+    const article = await publish(cookies.doctor, `Ból głowy ${inTitle}`, `Odpocznij ${inText}.`)
+
+    expect((await search(`${inTitle} ${inText}`)).items.map(({ slug }) => slug)).toEqual([
+      article.slug,
+    ])
+    expect((await search(`${inTitle} ${token()}`)).total).toBe(0)
+  })
+
+  it('percent signs and underscores in the query are not wildcards', async () => {
+    const word = token()
+    await publish(cookies.doctor, `Witamina D ${word}`)
+
+    expect((await search(`${word.slice(0, -1)}_`)).total).toBe(0)
+    expect((await search(`${word.slice(0, 3)}%${word.slice(-3)}`)).total).toBe(0)
+    expect((await search(word)).total).toBe(1)
+  })
+
+  it('search does not match the structure of the editor content', async () => {
+    const word = token()
+    await publish(cookies.doctor, `Sen a odporność ${word}`)
+
+    expect((await search(`paragraph ${word}`)).total).toBe(0)
+    expect((await search(`type ${word}`)).total).toBe(0)
+  })
+
+  it('drafts are not found by search', async () => {
+    const word = token()
+    await writeArticle(cookies.doctor, `Szkic o alergii ${word}`)
+
+    expect((await search(word)).total).toBe(0)
   })
 })
 

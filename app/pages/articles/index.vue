@@ -1,27 +1,75 @@
 <script setup lang="ts">
+import type { SelectItem } from '@nuxt/ui'
+import type { LocationQueryRaw } from 'vue-router'
 import { PUBLIC_PAGE_SIZE } from '#shared/schemas/public'
 
 const route = useRoute()
+const param = (name: string) => {
+  const value = route.query[name]
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined
+}
 const page = computed(() => Math.max(1, Number(route.query.page) || 1))
-const category = computed(() =>
-  typeof route.query.category === 'string' ? route.query.category : undefined,
-)
+const category = computed(() => param('category'))
+const doctor = computed(() => param('doctor'))
+const q = computed(() => param('q'))
 
-const [{ data: articles, error, refresh }, { data: categories }] = await Promise.all([
-  useFetch('/api/articles', { key: 'articles', query: { page, category } }),
-  useFetch('/api/categories', { key: 'public-categories', default: () => [] }),
-])
+const [{ data: articles, error, refresh }, { data: categories }, { data: doctors }] =
+  await Promise.all([
+    useFetch('/api/articles', { key: 'articles', query: { page, category, doctor, q } }),
+    useFetch('/api/categories', { key: 'public-categories', default: () => [] }),
+    useFetch('/api/doctors', { key: 'public-doctors', default: () => [] }),
+  ])
 
 const activeCategory = computed(() => categories.value.find(({ slug }) => slug === category.value))
 const heading = computed(() => activeCategory.value?.name ?? 'Artykuły')
+const filtered = computed(() => !!(category.value || doctor.value || q.value))
 
 useSeoMeta({
-  title: heading,
+  title: () => (q.value ? `${heading.value}: „${q.value}”` : heading.value),
   description: () =>
     activeCategory.value
       ? `Artykuły lekarzy w dziale ${activeCategory.value.name}. Każdy przeszedł recenzję.`
       : 'Artykuły o zdrowiu pisane przez lekarzy. Każdy przeszedł recenzję przed publikacją.',
   ogTitle: heading,
+  robots: () => (q.value || doctor.value ? 'noindex, follow' : undefined),
+})
+
+function withQuery(patch: LocationQueryRaw) {
+  return { path: '/articles', query: { ...route.query, page: undefined, ...patch } }
+}
+
+const search = ref(q.value ?? '')
+watch(q, (value) => {
+  search.value = value ?? ''
+})
+
+function submitSearch() {
+  navigateTo(withQuery({ q: search.value.trim() || undefined }))
+}
+
+const doctorOptions = computed<SelectItem[]>(() => [
+  { label: 'Wszyscy lekarze', value: 'all' },
+  ...doctors.value
+    .filter(({ articleCount }) => articleCount > 0)
+    .map(({ id, title, name }) => ({ label: title ? bindTitle(title, name) : name, value: id })),
+])
+const selectedDoctor = computed({
+  get: () => doctor.value ?? 'all',
+  set: (value: string) => navigateTo(withQuery({ doctor: value === 'all' ? undefined : value })),
+})
+
+const summary = computed(() => {
+  if (!articles.value) return ''
+  const count = pluralize(articles.value.total, ['artykuł', 'artykuły', 'artykułów'])
+  return q.value ? `${count} dla „${q.value}”` : `${count}, każdy po recenzji`
+})
+
+const emptyMessage = computed(() => {
+  if (page.value > 1) return 'Na tej stronie nie ma już artykułów.'
+  if (q.value)
+    return `Nie znaleźliśmy artykułów dla „${q.value}”. Sprawdź pisownię albo wpisz krótsze słowo.`
+  if (filtered.value) return 'Żaden artykuł nie pasuje do wybranych filtrów.'
+  return 'Nie ma jeszcze opublikowanych artykułów.'
 })
 
 const sectionLink =
@@ -44,9 +92,40 @@ const pageLink = (target: number) => ({
         >
           {{ heading }}
         </h1>
-        <p v-if="articles" class="mt-3 text-base text-muted">
-          {{ pluralize(articles.total, ['artykuł', 'artykuły', 'artykułów']) }}, każdy po recenzji
-        </p>
+        <p v-if="articles" class="mt-3 text-base text-muted" aria-live="polite">{{ summary }}</p>
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <form
+            role="search"
+            action="/articles"
+            method="get"
+            class="min-w-0 flex-1 basis-72"
+            @submit.prevent="submitSearch"
+          >
+            <input v-if="category" type="hidden" name="category" :value="category" />
+            <input v-if="doctor" type="hidden" name="doctor" :value="doctor" />
+            <UFieldGroup size="lg" class="w-full">
+              <UInput
+                v-model="search"
+                name="q"
+                type="search"
+                icon="i-lucide-search"
+                placeholder="Szukaj w artykułach"
+                aria-label="Szukaj w artykułach"
+                autocomplete="off"
+                class="min-w-0 flex-1"
+              />
+              <UButton type="submit" label="Szukaj" />
+            </UFieldGroup>
+          </form>
+          <USelect
+            v-model="selectedDoctor"
+            :items="doctorOptions"
+            size="lg"
+            aria-label="Lekarz"
+            class="w-full sm:w-64"
+          />
+        </div>
       </div>
 
       <div v-if="error" class="flex flex-wrap items-center gap-4 pt-8">
@@ -64,17 +143,9 @@ const pageLink = (target: number) => ({
           </li>
         </ol>
         <div v-else class="pt-8">
-          <p class="text-lg text-muted">
-            {{
-              page > 1
-                ? 'Na tej stronie nie ma już artykułów.'
-                : activeCategory
-                  ? 'W tym dziale nie ma jeszcze artykułów.'
-                  : 'Nie ma jeszcze opublikowanych artykułów.'
-            }}
-          </p>
+          <p class="max-w-xl text-lg text-pretty text-muted">{{ emptyMessage }}</p>
           <UButton
-            v-if="page > 1 || category"
+            v-if="page > 1 || filtered"
             to="/articles"
             label="Wszystkie artykuły"
             color="neutral"
@@ -103,7 +174,7 @@ const pageLink = (target: number) => ({
       >
         <li>
           <NuxtLink
-            to="/articles"
+            :to="withQuery({ category: undefined })"
             :class="[sectionLink, sectionState(!category)]"
             :aria-current="!category ? 'page' : undefined"
           >
@@ -112,7 +183,7 @@ const pageLink = (target: number) => ({
         </li>
         <li v-for="item in categories" :key="item.slug">
           <NuxtLink
-            :to="{ path: '/articles', query: { category: item.slug } }"
+            :to="withQuery({ category: item.slug })"
             :class="[sectionLink, sectionState(item.slug === category)]"
             :aria-current="item.slug === category ? 'page' : undefined"
           >

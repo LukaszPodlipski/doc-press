@@ -8,6 +8,13 @@ export const publicArticleQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(48).catch(PUBLIC_PAGE_SIZE),
   category: z.string().trim().min(1).max(200).optional().catch(undefined),
   doctor: z.uuid().optional().catch(undefined),
+  q: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .catch(undefined)
+    .transform((value) => value || undefined),
 })
 
 export type PublicArticleQuery = z.output<typeof publicArticleQuerySchema>

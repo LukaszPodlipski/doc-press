@@ -1,9 +1,10 @@
 import { generateHTML } from '@tiptap/html/server'
 import { StarterKit } from '@tiptap/starter-kit'
 import type { JSONContent } from '@tiptap/vue-3'
-import { and, count, desc, eq, inArray, type SQL } from 'drizzle-orm'
+import { and, count, desc, eq, sql, type SQL } from 'drizzle-orm'
 import type { PublicArticleQuery } from '../../shared/schemas/public'
 import { articleStarterKit } from '../../shared/utils/article-content'
+import { foldForSearch } from '../../shared/utils/search'
 import { bindShortWords } from '../../shared/utils/typography'
 import { useDb } from '../db'
 import { articleCategories, articles, doctorProfiles } from '../db/schema'
@@ -96,6 +97,16 @@ async function categoryId(slug: string) {
   return category?.id
 }
 
+// title plus every text node of the Tiptap JSON, folded the same way as the query
+const searchable = sql<string>`lower(translate(${articles.title} || ' ' || jsonb_path_query_array(${articles.content}, 'strict $.**.text')::text, 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ', 'acelnoszzACELNOSZZ'))`
+
+function matchesWords(query: string) {
+  return foldForSearch(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => sql`${searchable} like ${`%${word.replace(/[\\%_]/g, '\\$&')}%`}`)
+}
+
 export async function listPublishedArticles(query: PublicArticleQuery) {
   const filters: SQL[] = [published]
   if (query.category) {
@@ -104,6 +115,7 @@ export async function listPublishedArticles(query: PublicArticleQuery) {
     filters.push(eq(articles.categoryId, id))
   }
   if (query.doctor) filters.push(eq(articles.doctorId, query.doctor))
+  if (query.q) filters.push(...matchesWords(query.q))
   const where = and(...filters)
 
   const db = useDb()
@@ -154,16 +166,45 @@ export async function listPublicCategories() {
   return rows.sort((a, b) => collator.compare(a.name, b.name))
 }
 
+async function publishedCounts() {
+  const rows = await useDb()
+    .select({ doctorId: articles.doctorId, articleCount: count() })
+    .from(articles)
+    .where(published)
+    .groupBy(articles.doctorId)
+  return new Map(rows.map(({ doctorId, articleCount }) => [doctorId, articleCount]))
+}
+
+const bySurname = (a: DoctorRow, b: DoctorRow) =>
+  collator.compare(a.user.lastName, b.user.lastName) ||
+  collator.compare(a.user.firstName, b.user.firstName)
+
+// FR10: every doctor has a public profile, also before their first article
 export async function listPublicDoctors() {
+  const [rows, counts] = await Promise.all([
+    useDb().query.doctorProfiles.findMany(doctorQuery),
+    publishedCounts(),
+  ])
+  return rows.sort(bySurname).map((row) => ({
+    ...toPublicDoctor(row),
+    articleCount: counts.get(row.id) ?? 0,
+  }))
+}
+
+export async function getPublicDoctor(id: string) {
   const db = useDb()
-  const rows = await db.query.doctorProfiles.findMany({
-    ...doctorQuery,
-    where: inArray(
-      doctorProfiles.id,
-      db.select({ id: articles.doctorId }).from(articles).where(published),
-    ),
+  const doctor = await db.query.doctorProfiles.findFirst({
+    columns: { ...doctorQuery.columns, bio: true },
+    with: doctorQuery.with,
+    where: eq(doctorProfiles.id, id),
   })
-  return rows
-    .map(toPublicDoctor)
-    .sort((a, b) => collator.compare(a.name.split(' ').at(-1)!, b.name.split(' ').at(-1)!))
+  if (!doctor) {
+    throw createError({ statusCode: 404, statusMessage: 'Doctor not found' })
+  }
+  const { bio, ...row } = doctor
+  return {
+    ...toPublicDoctor(row),
+    bio,
+    articleCount: await db.$count(articles, and(published, eq(articles.doctorId, id))),
+  }
 }
