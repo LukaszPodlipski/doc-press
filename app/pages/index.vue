@@ -1,30 +1,25 @@
 <script setup lang="ts">
-const landing = {
-  title: 'Artykuły o zdrowiu pisane przez lekarzy',
-  description: 'Szukaj według tematu lub kategorii.',
-}
+import { DEFAULT_LANDING } from '#shared/schemas/landing'
+
+const [{ data: landing }, { data: latestArticles }, { data: categories }, { data: doctors }] =
+  await Promise.all([
+    useFetch('/api/landing', { key: 'landing', default: () => DEFAULT_LANDING }),
+    useFetch('/api/articles', { key: 'landing-articles', query: { limit: 5 } }),
+    useFetch('/api/categories', { key: 'public-categories', default: () => [] }),
+    useFetch('/api/doctors', { key: 'public-doctors', default: () => [] }),
+  ])
 
 useSeoMeta({
   titleTemplate: '%s',
-  title: `DocPress · ${landing.title}`,
-  description: landing.description,
-  ogTitle: landing.title,
-  ogDescription: landing.description,
+  title: () => `DocPress · ${landing.value.title}`,
+  description: () => landing.value.description,
+  ogTitle: () => landing.value.title,
+  ogDescription: () => landing.value.description,
 })
 
-const titleSize = computed(() =>
-  landing.title.length > 60
-    ? 'text-4xl sm:text-5xl lg:text-6xl'
-    : 'text-[2.75rem] sm:text-6xl lg:text-7xl',
-)
+const titleSize = computed(() => landingTitleSize(landing.value.title))
 
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
-
-const [{ data: latestArticles }, { data: categories }, { data: doctors }] = await Promise.all([
-  useFetch('/api/articles', { key: 'landing-articles', query: { limit: 5 } }),
-  useFetch('/api/categories', { key: 'public-categories', default: () => [] }),
-  useFetch('/api/doctors', { key: 'public-doctors', default: () => [] }),
-])
 
 const featured = computed(() => latestArticles.value?.items[0])
 const latest = computed(() => latestArticles.value?.items.slice(1) ?? [])

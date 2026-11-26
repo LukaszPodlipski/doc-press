@@ -98,7 +98,7 @@ const chipState = (active: boolean) =>
                 {{
                   doctor.articleCount
                     ? pluralize(doctor.articleCount, ['artykuł', 'artykuły', 'artykułów'])
-                    : 'Jeszcze bez artykułów'
+                    : 'Bez artykułów'
                 }}
               </p>
             </div>

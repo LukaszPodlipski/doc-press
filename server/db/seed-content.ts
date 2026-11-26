@@ -1,5 +1,7 @@
 // Seed demo content for `pnpm db:seed`.
 
+import { DEFAULT_LANDING } from '../../shared/schemas/landing'
+
 export type SeedStatus = 'draft' | 'in_review' | 'rejected' | 'published'
 
 export interface SeedArticle {
@@ -90,10 +92,7 @@ export const rejectionComments = [
 export const closingNote =
   'Ten tekst ma charakter edukacyjny i nie zastępuje konsultacji z lekarzem. Jeśli objawy budzą Twój niepokój, umów się na wizytę.'
 
-export const landing = {
-  title: 'Artykuły o zdrowiu pisane przez lekarzy',
-  description: 'Szukaj według tematu lub kategorii.',
-}
+export const landing = DEFAULT_LANDING
 
 export const categories: SeedCategory[] = [
   {

@@ -21,6 +21,7 @@ function roleLinks() {
       return [
         { label: 'Artykuły', icon: 'i-lucide-files', to: '/panel/admin/articles' },
         { label: 'Konta', icon: 'i-lucide-users', to: '/panel/admin/users' },
+        { label: 'Strona główna', icon: 'i-lucide-house', to: '/panel/admin/landing' },
       ]
     case 'reviewer':
       return [
