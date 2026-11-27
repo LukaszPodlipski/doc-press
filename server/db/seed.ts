@@ -1,4 +1,3 @@
-// Deterministic demo/test data: `pnpm db:seed [--reset]`. Dev and test only.
 import { Hash } from '@adonisjs/hash'
 import { Scrypt } from '@adonisjs/hash/drivers/scrypt'
 import { fakerPL as faker } from '@faker-js/faker'
@@ -58,6 +57,7 @@ if (!databaseUrl) {
 }
 
 const reset = process.argv.includes('--reset')
+const ifEmpty = process.argv.includes('--if-empty')
 const client = postgres(databaseUrl, { max: 1, onnotice: () => {} })
 const db = drizzle(client, { schema, casing: 'snake_case' })
 
@@ -199,6 +199,10 @@ function timeline(article: SeedArticle): Timeline {
 
 async function seed() {
   const existing = await db.$count(schema.users)
+  if (existing > 0 && ifEmpty) {
+    console.info('[seed] database already has data, skipping')
+    return
+  }
   if (existing > 0 && !reset) {
     console.error('[seed] database already has data, run with --reset to replace it')
     process.exit(1)

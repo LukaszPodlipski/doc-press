@@ -25,6 +25,19 @@ services:
       timeout: 5s
       retries: 5
 
+  # Demo accounts and articles on first start; skipped once the database has data.
+  seed:
+    build:
+      context: .
+      target: build
+    command: ['pnpm', 'db:seed', '--if-empty']
+    environment:
+      NUXT_DATABASE_URL: postgres://docpress:docpress@postgres:5432/docpress
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: 'no'
+
   postgres:
     image: postgres:17-alpine
     ports:
