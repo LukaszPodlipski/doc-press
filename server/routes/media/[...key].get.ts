@@ -1,9 +1,10 @@
 import { GetObjectCommand, NoSuchKey } from '@aws-sdk/client-s3'
+import { MEDIA_PREFIXES } from '../../utils/media-keys'
 
 // Streams media from the private S3 bucket, so @nuxt/image can use plain /media/... paths.
 export default defineEventHandler(async (event) => {
   const key = getRouterParam(event, 'key')
-  if (!key) {
+  if (!key || !MEDIA_PREFIXES.some((prefix) => key.startsWith(prefix))) {
     throw createError({ statusCode: 404, statusMessage: 'Not Found' })
   }
 

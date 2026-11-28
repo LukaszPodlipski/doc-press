@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { fetch, setup } from '@nuxt/test-utils/e2e'
 import { inArray } from 'drizzle-orm'
 import sharp from 'sharp'
@@ -455,6 +456,27 @@ describe('profile photo', () => {
     expect(response.status).toBe(413)
   })
 
+  it('a chunked upload over 5 MB is rejected without a content-length', async () => {
+    const doctor = await createDoctor()
+    const form = new FormData()
+    form.append('file', new Blob([new Uint8Array(6 * 1024 * 1024)]), 'duze.jpg')
+    const source = new Request('http://localhost/', { method: 'POST', body: form })
+
+    // the server answers 413 and closes the connection, so a streaming client may see EPIPE first
+    const status = await fetch('/api/panel/profile/avatar', {
+      method: 'PUT',
+      headers: { cookie: doctor.cookie, 'content-type': source.headers.get('content-type')! },
+      body: source.body,
+      duplex: 'half',
+    } as RequestInit).then(
+      (response) => response.status,
+      () => 'connection closed',
+    )
+
+    expect([413, 'connection closed']).toContain(status)
+    expect((await readOwnProfile(doctor.cookie)).avatarUrl).toBeNull()
+  })
+
   it('a request without a file is refused', async () => {
     const doctor = await createDoctor()
 
@@ -468,7 +490,57 @@ describe('profile photo', () => {
   })
 })
 
+describe('media route', () => {
+  it('serves avatars only, not other keys of the bucket', async () => {
+    const { NUXT_S3_ENDPOINT, NUXT_S3_ACCESS_KEY_ID, NUXT_S3_SECRET_ACCESS_KEY, NUXT_S3_BUCKET } =
+      process.env
+    const s3 = new S3Client({
+      endpoint: NUXT_S3_ENDPOINT,
+      region: 'us-east-1',
+      credentials: {
+        accessKeyId: NUXT_S3_ACCESS_KEY_ID!,
+        secretAccessKey: NUXT_S3_SECRET_ACCESS_KEY!,
+      },
+      forcePathStyle: true,
+    })
+    const Key = `private/${crypto.randomUUID()}.txt`
+    await s3.send(new PutObjectCommand({ Bucket: NUXT_S3_BUCKET, Key, Body: 'tajne' }))
+
+    try {
+      expect((await fetch(`/media/${Key}`)).status).toBe(404)
+    } finally {
+      await s3.send(new DeleteObjectCommand({ Bucket: NUXT_S3_BUCKET, Key }))
+      s3.destroy()
+    }
+  })
+})
+
 describe('access', () => {
+  it('a reviewer cannot use the admin endpoints to edit another profile', async () => {
+    const other = await createDoctor()
+    const path = `/api/panel/admin/users/${other.id}`
+
+    expect((await request(cookies.reviewer, 'GET', `${path}/profile`)).status).toBe(403)
+    expect((await request(cookies.reviewer, 'PUT', `${path}/profile`, {})).status).toBe(403)
+    expect((await upload(cookies.reviewer, `${path}/avatar`, await photo())).status).toBe(403)
+    expect((await request(cookies.reviewer, 'DELETE', `${path}/avatar`)).status).toBe(403)
+  })
+
+  it('role and activity cannot be changed through the own profile', async () => {
+    const reviewer = await createReviewer()
+
+    await request(reviewer.cookie, 'PUT', '/api/panel/profile', {
+      firstName: 'Tomasz',
+      lastName: 'Wróbel',
+      role: 'admin',
+      isActive: false,
+    })
+
+    expect(await readOwnProfile(reviewer.cookie)).toMatchObject({ role: 'reviewer' })
+    expect((await request(reviewer.cookie, 'GET', '/api/panel/reviews')).status).toBe(200)
+    expect((await request(reviewer.cookie, 'GET', '/api/panel/admin/users')).status).toBe(403)
+  })
+
   it('the admin endpoints edit an existing user only', async () => {
     const path = `/api/panel/admin/users/${crypto.randomUUID()}/avatar`
 

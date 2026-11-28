@@ -1,5 +1,6 @@
 import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import sharp from 'sharp'
+import { AVATAR_PREFIX } from '../utils/media-keys'
 
 const MEDIA_PATH = '/media/'
 const AVATAR_SIZE = 512
@@ -22,7 +23,7 @@ export async function storeAvatar(file: Buffer) {
     .resize(AVATAR_SIZE, AVATAR_SIZE, { fit: 'cover' })
     .webp({ quality: 82 })
     .toBuffer()
-  const key = `avatars/${crypto.randomUUID()}.webp`
+  const key = `${AVATAR_PREFIX}${crypto.randomUUID()}.webp`
   const { client, bucket } = useS3()
   await client.send(
     new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: 'image/webp' }),
@@ -31,7 +32,7 @@ export async function storeAvatar(file: Buffer) {
 }
 
 export async function deleteMedia(url: string | null) {
-  if (!url?.startsWith(MEDIA_PATH)) return
+  if (!url?.startsWith(`${MEDIA_PATH}${AVATAR_PREFIX}`)) return
   const { client, bucket } = useS3()
   try {
     await client.send(
