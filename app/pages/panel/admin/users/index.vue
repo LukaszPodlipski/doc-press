@@ -88,7 +88,7 @@ const columns: TableColumn<Account>[] = [
   },
   { accessorKey: 'isActive', header: 'Status', meta: wideOnly },
   { accessorKey: 'createdAt', header: 'Utworzono', meta: wideOnly },
-  { id: 'actions', header: '', meta: { class: { td: 'text-right' } } },
+  { id: 'actions', meta: { class: { td: 'text-right' } } },
 ]
 
 const confirming = ref<Account>()
@@ -206,6 +206,9 @@ async function setActive(account: Account, isActive: boolean) {
           </template>
           <template #createdAt-cell="{ row }">
             {{ dateFormat.format(new Date(row.original.createdAt)) }}
+          </template>
+          <template #actions-header>
+            <span class="sr-only">Akcje</span>
           </template>
           <template #actions-cell="{ row }">
             <span v-if="row.original.id === me?.id" class="text-muted">Twoje konto</span>
