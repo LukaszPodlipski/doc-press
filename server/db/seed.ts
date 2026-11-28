@@ -1,5 +1,12 @@
+import { readFile } from 'node:fs/promises'
 import { Hash } from '@adonisjs/hash'
 import { Scrypt } from '@adonisjs/hash/drivers/scrypt'
+import {
+  CreateBucketCommand,
+  HeadBucketCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3'
 import { fakerPL as faker } from '@faker-js/faker'
 import type { JSONContent } from '@tiptap/vue-3'
 import { getTableName, sql } from 'drizzle-orm'
@@ -28,6 +35,7 @@ interface SeedDoctor {
   email: string
   firstName: string
   lastName: string
+  sex: Sex
   title: string
   specializations: string[]
   isActive?: boolean
@@ -38,6 +46,9 @@ interface SeedDoctor {
 const DAY = 24 * 60 * 60 * 1000
 const NOW = new Date('2026-10-20T08:00:00Z').getTime()
 const TITLES = ['lek.', 'dr n. med.', 'dr hab. n. med.', 'prof. dr hab. n. med.']
+// "Notionists" by Zoish (CC0), downloaded once from the DiceBear API
+const AVATARS_PER_SEX = 15
+const AVATAR_DIR = new URL('./seed-avatars/', import.meta.url)
 
 if (process.env.NODE_ENV === 'production') {
   console.error('[seed] refusing to run with NODE_ENV=production')
@@ -116,10 +127,66 @@ function generatedDoctors(): SeedDoctor[] {
       email,
       firstName,
       lastName,
+      sex,
       title: faker.helpers.arrayElement(TITLES),
       specializations: second ? [specialization, second] : [specialization],
     }
   })
+}
+
+type Sex = 'female' | 'male'
+
+function avatarFiles(people: { email: string; sex: Sex }[]) {
+  const count = { female: 0, male: 0 }
+  return new Map(
+    people.map(({ email, sex }) => {
+      const number = (count[sex]++ % AVATARS_PER_SEX) + 1
+      return [email, `${sex}-${String(number).padStart(2, '0')}.webp`]
+    }),
+  )
+}
+
+async function uploadAvatars(files: string[]) {
+  const { NUXT_S3_ENDPOINT, NUXT_S3_REGION, NUXT_S3_ACCESS_KEY_ID, NUXT_S3_SECRET_ACCESS_KEY } =
+    process.env
+  const bucket = process.env.NUXT_S3_BUCKET
+  if (!NUXT_S3_ENDPOINT || !bucket) {
+    console.warn('[seed] NUXT_S3_* is not set, doctors get no photos')
+    return false
+  }
+
+  const s3 = new S3Client({
+    endpoint: NUXT_S3_ENDPOINT,
+    region: NUXT_S3_REGION ?? 'us-east-1',
+    credentials: {
+      accessKeyId: NUXT_S3_ACCESS_KEY_ID ?? '',
+      secretAccessKey: NUXT_S3_SECRET_ACCESS_KEY ?? '',
+    },
+    forcePathStyle: true,
+  })
+  try {
+    await s3
+      .send(new HeadBucketCommand({ Bucket: bucket }))
+      .catch(() => s3.send(new CreateBucketCommand({ Bucket: bucket })))
+    await Promise.all(
+      files.map(async (file) =>
+        s3.send(
+          new PutObjectCommand({
+            Bucket: bucket,
+            Key: `avatars/demo-${file}`,
+            Body: await readFile(new URL(file, AVATAR_DIR)),
+            ContentType: 'image/webp',
+          }),
+        ),
+      ),
+    )
+    return true
+  } catch (error) {
+    console.warn('[seed] could not upload photos, doctors get none:', (error as Error).message)
+    return false
+  } finally {
+    s3.destroy()
+  }
 }
 
 function paragraph(text: string): JSONContent {
@@ -251,23 +318,26 @@ async function seed() {
       .insert(schema.articleTags)
       .values(tags.map((name) => ({ id: tagIds.get(name)!, name, slug: slugify(name) })))
 
-    const staff: { email: string; role: Role; firstName: string; lastName: string }[] = [
-      demoAccounts.admin,
-      demoAccounts.reviewer,
+    const staff: { email: string; role: Role; firstName: string; lastName: string; sex: Sex }[] = [
+      { ...demoAccounts.admin, sex: 'female' },
+      { ...demoAccounts.reviewer, sex: 'male' },
     ]
     const doctors: SeedDoctor[] = [
       {
         ...demoAccounts.doctor,
+        sex: 'female',
         title: 'dr n. med.',
         specializations: ['kardiologia'],
       },
       {
         ...demoAccounts.otherDoctor,
+        sex: 'male',
         title: 'lek.',
         specializations: ['pediatria'],
       },
       {
         ...demoAccounts.inactiveDoctor,
+        sex: 'male',
         title: 'lek.',
         specializations: ['ortopedia'],
         isActive: false,
@@ -277,6 +347,7 @@ async function seed() {
         email: 'malgorzata.szczepanska-wroblewska@demo.local',
         firstName: 'Małgorzata',
         lastName: 'Szczepańska-Wróblewska',
+        sex: 'female',
         title: 'prof. dr hab. n. med.',
         specializations: ['ginekologia', 'endokrynologia'],
         noArticles: true,
@@ -284,9 +355,12 @@ async function seed() {
       ...generatedDoctors(),
     ]
 
+    const avatars = avatarFiles([...doctors, ...staff])
+    const withPhotos = await uploadAvatars([...avatars.values()])
+
     const userIds = new Map<string, string>()
     const users = [
-      ...staff.map((account) => ({ ...account, isActive: true })),
+      ...staff.map(({ sex: _, ...account }) => ({ ...account, isActive: true })),
       ...doctors.map((doctor) => ({
         email: doctor.email,
         firstName: doctor.firstName,
@@ -301,6 +375,7 @@ async function seed() {
         id,
         ...user,
         passwordHash,
+        avatarUrl: withPhotos ? `/media/avatars/demo-${avatars.get(user.email)}` : null,
         createdAt: faker.date.between({ from: NOW - 240 * DAY, to: NOW - 180 * DAY }),
       }
     })
@@ -319,7 +394,6 @@ async function seed() {
           specializationBios[doctor.specializations[0]!],
           ...faker.helpers.arrayElements(bioExtras, { min: 1, max: 2 }),
         ].join(' '),
-        avatarUrl: null,
       }
     })
     await tx.insert(schema.doctorProfiles).values(profiles)
@@ -390,7 +464,7 @@ async function seed() {
     })
 
     console.info(
-      `[seed] ${users.length} users, ${profiles.length} doctors, ${articleRows.length} articles, ${reviewRows.length} reviews`,
+      `[seed] ${users.length} users, ${profiles.length} doctors, ${withPhotos ? avatars.size : 0} photos, ${articleRows.length} articles, ${reviewRows.length} reviews`,
     )
   })
 }

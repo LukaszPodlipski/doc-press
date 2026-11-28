@@ -35,7 +35,7 @@ beforeAll(async () => {
   })
   for (const [account, { email }] of Object.entries(demoAccounts)) {
     const user = rows.find((row) => row.email === email)!
-    actors[account as DemoAccount] = user
+    actors[account as DemoAccount] = { ...user, avatarUrl: null }
   }
   categoryId = (await db.query.articleCategories.findFirst({ columns: { id: true } }))!.id
 })

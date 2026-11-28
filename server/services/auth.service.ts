@@ -4,8 +4,8 @@ import type { LoginInput } from '../../shared/schemas/auth'
 import { useDb } from '../db'
 import { users } from '../db/schema'
 
-function toSessionUser({ id, email, firstName, lastName, role }: User): User {
-  return { id, email, firstName, lastName, role }
+function toSessionUser({ id, email, firstName, lastName, role, avatarUrl }: User): User {
+  return { id, email, firstName, lastName, role, avatarUrl }
 }
 
 export async function authenticate({ email, password }: LoginInput): Promise<User> {
@@ -28,7 +28,15 @@ export async function authenticate({ email, password }: LoginInput): Promise<Use
 
 export async function findActiveUser(id: string): Promise<User | undefined> {
   const user = await useDb().query.users.findFirst({
-    columns: { id: true, email: true, firstName: true, lastName: true, role: true, isActive: true },
+    columns: {
+      id: true,
+      email: true,
+      firstName: true,
+      lastName: true,
+      role: true,
+      avatarUrl: true,
+      isActive: true,
+    },
     where: eq(users.id, id),
   })
   if (!user?.isActive) return undefined

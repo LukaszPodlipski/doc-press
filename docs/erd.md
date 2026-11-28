@@ -19,6 +19,7 @@ erDiagram
         text first_name
         text last_name
         enum role "admin / doctor / reviewer"
+        text avatar_url "nullable"
         boolean is_active
         timestamptz created_at
     }
@@ -28,7 +29,6 @@ erDiagram
         text title "nullable"
         text pwz_number UK
         text bio "nullable"
-        text avatar_url "nullable"
     }
     DOCTOR_SPECIALIZATIONS {
         uuid id PK

@@ -124,11 +124,11 @@ describe('creating accounts', () => {
       email: input.email,
       role: 'doctor',
       isActive: true,
+      avatarUrl: null,
       doctorProfile: {
         title: 'dr n. med.',
         pwzNumber: input.pwzNumber,
         bio: input.bio,
-        avatarUrl: null,
       },
     })
     expect(user.doctorProfile.specializations.map(({ id }: { id: string }) => id).sort()).toEqual(

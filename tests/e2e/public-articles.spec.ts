@@ -98,12 +98,17 @@ test('picking a doctor narrows the article list', async ({ page, request }) => {
   const anna = doctors.find(({ name }: { name: string }) => name === 'Anna Nowicka')
   await gotoHydrated(page, '/articles')
 
+  const filtered = page.waitForResponse((response) => {
+    const url = new URL(response.url())
+    return url.pathname === '/api/articles' && url.searchParams.get('doctor') === anna.id
+  })
   await page.getByRole('combobox', { name: 'Lekarz' }).click()
   await page.getByRole('option', { name: /Anna Nowicka/ }).click()
 
+  const { items } = await (await filtered).json()
   await page.waitForURL(`/articles?doctor=${anna.id}`)
   const articles = page.getByRole('main').getByRole('article')
-  await expect(articles.first()).toBeVisible()
+  await expect(articles).toHaveCount(items.length)
   for (const article of await articles.all()) {
     await expect(article).toContainText('Anna Nowicka')
   }

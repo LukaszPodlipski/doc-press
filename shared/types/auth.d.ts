@@ -7,6 +7,7 @@ declare module '#auth-utils' {
     firstName: string
     lastName: string
     role: Role
+    avatarUrl: string | null
   }
 }
 

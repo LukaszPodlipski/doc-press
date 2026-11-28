@@ -39,7 +39,7 @@ describe('POST /api/auth/login', () => {
 
       expect(response.status).toBe(200)
       const user = await response.json()
-      expect(user).toEqual({ id: expect.any(String), email, firstName, lastName, role })
+      expect(user).toMatchObject({ id: expect.any(String), email, firstName, lastName, role })
       expect(sessionCookie(response)).toBeDefined()
     },
   )

@@ -49,7 +49,21 @@ export const createUserSchema = z.discriminatedUnion('role', [
   z.object({ role: z.literal('doctor'), ...account, ...doctorProfileSchema.shape }),
 ])
 
+export const accountNameSchema = z.object({
+  firstName: account.firstName,
+  lastName: account.lastName,
+})
+
+export const doctorProfileUpdateSchema = doctorProfileSchema.extend(accountNameSchema.shape)
+
+export const ownProfileSchema = accountNameSchema.extend({
+  bio: optionalText(2000, 'Bio może mieć najwyżej 2000 znaków'),
+})
+
 export const userStatusSchema = z.object({ isActive: z.boolean() })
 
 export type CreateUserInput = z.output<typeof createUserSchema>
 export type DoctorProfileInput = z.output<typeof doctorProfileSchema>
+export type DoctorProfileUpdateInput = z.output<typeof doctorProfileUpdateSchema>
+export type AccountNameInput = z.output<typeof accountNameSchema>
+export type OwnProfileInput = z.output<typeof ownProfileSchema>

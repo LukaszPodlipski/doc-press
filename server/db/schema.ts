@@ -33,6 +33,7 @@ export const users = pgTable('users', {
   firstName: text('first_name').notNull(),
   lastName: text('last_name').notNull(),
   role: role('role').notNull(),
+  avatarUrl: text('avatar_url'),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: createdAt(),
 })
@@ -46,7 +47,6 @@ export const doctorProfiles = pgTable('doctor_profiles', {
   title: text('title'),
   pwzNumber: text('pwz_number').notNull().unique(),
   bio: text('bio'),
-  avatarUrl: text('avatar_url'),
 })
 
 export const doctorSpecializations = pgTable('doctor_specializations', {

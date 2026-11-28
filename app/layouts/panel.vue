@@ -3,9 +3,14 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 
 const { user, clear } = useUserSession()
 const reviewer = computed(() => user.value?.role === 'reviewer')
-const fullName = computed(() =>
-  user.value?.firstName ? `${user.value.firstName} ${user.value.lastName}` : user.value?.email,
-)
+const avatar = computed(() => {
+  const { firstName, lastName, avatarUrl } = user.value!
+  return {
+    name: `${firstName} ${lastName}`,
+    initials: doctorInitials(firstName, lastName),
+    photoUrl: avatarUrl ?? undefined,
+  }
+})
 
 const { data: queue } = useFetch('/api/panel/reviews', {
   key: 'review-queue',
@@ -66,10 +71,20 @@ async function logout() {
       <UNavigationMenu :items="items" orientation="vertical" :ui="{ link: 'text-base' }" />
 
       <template #footer>
-        <div v-if="user" class="min-w-0">
-          <p class="truncate font-medium text-highlighted" :title="user.email">{{ fullName }}</p>
-          <p class="text-sm text-muted">{{ ROLE_LABELS[user.role] }}</p>
-        </div>
+        <NuxtLink
+          v-if="user"
+          to="/panel/profile"
+          :aria-label="`Mój profil: ${avatar.name}`"
+          :title="user.email"
+          class="-mx-2 flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-elevated"
+          active-class="bg-elevated"
+        >
+          <DoctorAvatar :doctor="avatar" size="lg" />
+          <span class="min-w-0">
+            <span class="block truncate font-medium text-highlighted">{{ avatar.name }}</span>
+            <span class="block text-sm text-muted">{{ ROLE_LABELS[user.role] }}</span>
+          </span>
+        </NuxtLink>
         <UButton
           label="Wyloguj się"
           icon="i-lucide-log-out"

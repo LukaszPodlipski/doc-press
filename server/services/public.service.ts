@@ -4,6 +4,7 @@ import type { JSONContent } from '@tiptap/vue-3'
 import { and, count, desc, eq, sql, type SQL } from 'drizzle-orm'
 import type { PublicArticleQuery } from '../../shared/schemas/public'
 import { articleStarterKit } from '../../shared/utils/article-content'
+import { doctorInitials } from '../../shared/utils/initials'
 import { foldForSearch } from '../../shared/utils/search'
 import { bindShortWords } from '../../shared/utils/typography'
 import { useDb } from '../db'
@@ -16,9 +17,9 @@ const EXCERPT_LENGTH = 220
 const published = eq(articles.status, 'published')
 
 const doctorQuery = {
-  columns: { id: true, title: true, pwzNumber: true, avatarUrl: true },
+  columns: { id: true, title: true, pwzNumber: true },
   with: {
-    user: { columns: { firstName: true, lastName: true } },
+    user: { columns: { firstName: true, lastName: true, avatarUrl: true } },
     specializations: { with: { specialization: { columns: { name: true } } } },
   },
 } as const
@@ -27,18 +28,17 @@ type DoctorRow = {
   id: string
   title: string | null
   pwzNumber: string
-  avatarUrl: string | null
-  user: { firstName: string; lastName: string }
+  user: { firstName: string; lastName: string; avatarUrl: string | null }
   specializations: { specialization: { name: string } }[]
 }
 
-function toPublicDoctor({ user, specializations, pwzNumber, avatarUrl, ...doctor }: DoctorRow) {
+function toPublicDoctor({ user, specializations, pwzNumber, ...doctor }: DoctorRow) {
   return {
     ...doctor,
     name: `${user.firstName} ${user.lastName}`,
-    initials: `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase(),
+    initials: doctorInitials(user.firstName, user.lastName),
     pwz: pwzNumber,
-    photoUrl: avatarUrl ?? undefined,
+    photoUrl: user.avatarUrl ?? undefined,
     specializations: specializations
       .map(({ specialization }) => specialization.name)
       .sort(collator.compare),

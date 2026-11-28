@@ -1,5 +1,12 @@
 # Whole stack: docker compose up --build
 # Local development (app via pnpm dev): docker compose up -d postgres rustfs
+x-s3-env: &s3-env
+  NUXT_S3_ENDPOINT: http://rustfs:9000
+  NUXT_S3_REGION: us-east-1
+  NUXT_S3_ACCESS_KEY_ID: docpress
+  NUXT_S3_SECRET_ACCESS_KEY: docpress-secret
+  NUXT_S3_BUCKET: media
+
 services:
   app:
     build: .
@@ -9,11 +16,7 @@ services:
       NUXT_DATABASE_URL: postgres://docpress:docpress@postgres:5432/docpress
       NUXT_SESSION_PASSWORD: ${NUXT_SESSION_PASSWORD:-docker-compose-session-password-change-me}
       NUXT_MIGRATE_ON_START: 'true'
-      NUXT_S3_ENDPOINT: http://rustfs:9000
-      NUXT_S3_REGION: us-east-1
-      NUXT_S3_ACCESS_KEY_ID: docpress
-      NUXT_S3_SECRET_ACCESS_KEY: docpress-secret
-      NUXT_S3_BUCKET: media
+      <<: *s3-env
     depends_on:
       postgres:
         condition: service_healthy
@@ -33,6 +36,7 @@ services:
     command: ['pnpm', 'db:seed', '--if-empty']
     environment:
       NUXT_DATABASE_URL: postgres://docpress:docpress@postgres:5432/docpress
+      <<: *s3-env
     depends_on:
       app:
         condition: service_healthy

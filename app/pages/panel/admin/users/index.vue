@@ -41,6 +41,14 @@ function accountName(account: Account) {
   return doctorName({ ...account, title: account.doctorProfile?.title ?? null })
 }
 
+function avatarOf({ firstName, lastName, avatarUrl }: Account) {
+  return {
+    name: `${firstName} ${lastName}`,
+    initials: doctorInitials(firstName, lastName),
+    photoUrl: avatarUrl ?? undefined,
+  }
+}
+
 const matching = computed(() => {
   const query = normalize(search.value)
   return accounts.value.filter(
@@ -166,11 +174,21 @@ async function setActive(account: Account, isActive: boolean) {
           :ui="{ th: 'text-sm', td: 'text-sm text-toned' }"
         >
           <template #name-cell="{ row }">
-            <p class="font-medium text-highlighted">{{ accountName(row.original) }}</p>
-            <p class="break-all text-muted">{{ row.original.email }}</p>
-            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
-              <span>{{ ROLE_LABELS[row.original.role] }}</span>
-              <UBadge v-if="!row.original.isActive" label="Nieaktywne" color="neutral" />
+            <div class="flex items-start gap-3">
+              <DoctorAvatar :doctor="avatarOf(row.original)" size="md" />
+              <div class="min-w-0">
+                <NuxtLink
+                  :to="`/panel/admin/users/${row.original.id}`"
+                  class="font-medium text-highlighted hover:text-primary hover:underline"
+                >
+                  {{ accountName(row.original) }}
+                </NuxtLink>
+                <p class="break-all text-muted">{{ row.original.email }}</p>
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
+                  <span>{{ ROLE_LABELS[row.original.role] }}</span>
+                  <UBadge v-if="!row.original.isActive" label="Nieaktywne" color="neutral" />
+                </div>
+              </div>
             </div>
           </template>
           <template #role-cell="{ row }">{{ ROLE_LABELS[row.original.role] }}</template>
