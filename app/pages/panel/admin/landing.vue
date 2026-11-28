@@ -94,8 +94,6 @@ async function saveLanding(event: FormSubmitEvent<LandingPageInput>) {
           @submit="saveLanding"
         >
           <p class="text-sm text-muted">
-            Tytuł i opis widać na górze strony głównej, w wynikach wyszukiwania Google i przy
-            udostępnianiu linku.
             <template v-if="landing?.updatedAt">
               Ostatnia zmiana:
               <time :datetime="landing.updatedAt">

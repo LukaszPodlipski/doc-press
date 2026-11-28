@@ -27,8 +27,7 @@ const shown = computed(() =>
 
 useSeoMeta({
   title: () => (specialization.value ? `Lekarze: ${specialization.value.name}` : 'Lekarze'),
-  description:
-    'Lekarze, którzy piszą w serwisie. Przy każdym nazwisku jest numer prawa wykonywania zawodu.',
+  description: 'Znajdź lekarza według specjalizacji i przeczytaj jego artykuły.',
   ogTitle: 'Lekarze',
 })
 
@@ -47,8 +46,7 @@ const chipState = (active: boolean) =>
         Lekarze
       </h1>
       <p class="mt-3 max-w-2xl text-base text-pretty text-muted">
-        Piszą tu wyłącznie lekarze. Na pieczątce przy nazwisku jest numer prawa wykonywania zawodu
-        (PWZ).
+        Znajdź lekarza według specjalizacji i przeczytaj jego artykuły.
       </p>
     </div>
 
@@ -97,7 +95,7 @@ const chipState = (active: boolean) =>
               <p class="mt-2.5 text-sm text-muted group-hover:text-primary">
                 {{
                   doctor.articleCount
-                    ? pluralize(doctor.articleCount, ['artykuł', 'artykuły', 'artykułów'])
+                    ? $t('common.articleCount', doctor.articleCount)
                     : 'Bez artykułów'
                 }}
               </p>

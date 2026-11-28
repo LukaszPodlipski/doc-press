@@ -17,7 +17,7 @@ withDefaults(
     }}</span>
     <span>{{ doctor.specializations.join(', ') }}</span>
     <span class="tabular-nums">
-      <abbr title="numer prawa wykonywania zawodu" class="no-underline">PWZ</abbr>
+      <abbr :title="$t('doctor.pwzTitle')" class="no-underline">PWZ</abbr>
       {{ doctor.pwz }}
     </span>
   </span>

@@ -16,7 +16,6 @@ const props = withDefaults(
   { level: 3, showCategory: false, showAuthor: true },
 )
 
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
 const author = computed(() => {
   const { title, name } = props.article.doctor
   return title ? bindTitle(title, name) : name
@@ -51,7 +50,7 @@ const author = computed(() => {
         >, {{ article.doctor.specializations.join(', ') }} ·
       </template>
       <time :datetime="article.publishedAt" class="whitespace-nowrap">
-        {{ dateFormat.format(new Date(article.publishedAt)) }}
+        {{ $d(new Date(article.publishedAt), 'date') }}
       </time>
     </p>
   </article>

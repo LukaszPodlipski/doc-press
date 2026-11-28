@@ -2,6 +2,7 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 const { user, clear } = useUserSession()
+const { t } = useI18n()
 const reviewer = computed(() => user.value?.role === 'reviewer')
 const avatar = computed(() => {
   const { firstName, lastName, avatarUrl } = user.value!
@@ -24,21 +25,23 @@ function roleLinks() {
   switch (user.value?.role) {
     case 'admin':
       return [
-        { label: 'Artykuły', icon: 'i-lucide-files', to: '/panel/admin/articles' },
-        { label: 'Konta', icon: 'i-lucide-users', to: '/panel/admin/users' },
-        { label: 'Strona główna', icon: 'i-lucide-house', to: '/panel/admin/landing' },
+        { label: t('panelNav.articles'), icon: 'i-lucide-files', to: '/panel/admin/articles' },
+        { label: t('panelNav.accounts'), icon: 'i-lucide-users', to: '/panel/admin/users' },
+        { label: t('panelNav.landing'), icon: 'i-lucide-house', to: '/panel/admin/landing' },
       ]
     case 'reviewer':
       return [
         {
-          label: 'Do recenzji',
+          label: t('panelNav.reviewQueue'),
           icon: 'i-lucide-inbox',
           to: '/panel/reviews',
           badge: queue.value.length || undefined,
         },
       ]
     default:
-      return [{ label: 'Moje artykuły', icon: 'i-lucide-file-text', to: '/panel/articles' }]
+      return [
+        { label: t('panelNav.myArticles'), icon: 'i-lucide-file-text', to: '/panel/articles' },
+      ]
   }
 }
 
@@ -74,7 +77,7 @@ async function logout() {
         <NuxtLink
           v-if="user"
           to="/panel/profile"
-          :aria-label="`Mój profil: ${avatar.name}`"
+          :aria-label="$t('panelNav.myProfile', { name: avatar.name })"
           :title="user.email"
           class="-mx-2 flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-elevated"
           active-class="bg-elevated"
@@ -82,11 +85,11 @@ async function logout() {
           <DoctorAvatar :doctor="avatar" size="lg" />
           <span class="min-w-0">
             <span class="block truncate font-medium text-highlighted">{{ avatar.name }}</span>
-            <span class="block text-sm text-muted">{{ ROLE_LABELS[user.role] }}</span>
+            <span class="block text-sm text-muted">{{ $t(`role.${user.role}`) }}</span>
           </span>
         </NuxtLink>
         <UButton
-          label="Wyloguj się"
+          :label="$t('panelNav.logout')"
           icon="i-lucide-log-out"
           color="neutral"
           variant="ghost"

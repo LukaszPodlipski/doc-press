@@ -29,8 +29,8 @@ defineExpose({
           :rows="1"
           autoresize
           variant="none"
-          placeholder="Tytuł artykułu"
-          aria-label="Tytuł"
+          :placeholder="$t('articleForm.titlePlaceholder')"
+          :aria-label="$t('articleForm.title')"
           class="w-full"
           :ui="{
             base: 'resize-none p-0 font-serif text-3xl/tight font-semibold text-balance text-highlighted md:text-4xl/tight',
@@ -40,24 +40,24 @@ defineExpose({
       </UFormField>
 
       <div class="mt-6 grid gap-4 border-b border-default pb-8 sm:grid-cols-2">
-        <UFormField label="Kategoria" name="categoryId">
+        <UFormField :label="$t('articleForm.category')" name="categoryId">
           <USelect
             v-model="state.categoryId"
             :items="taxonomy.categories"
             value-key="id"
             label-key="name"
-            placeholder="Wybierz kategorię"
+            :placeholder="$t('articleForm.categoryPlaceholder')"
             class="w-full"
           />
         </UFormField>
-        <UFormField label="Tagi" name="tagIds">
+        <UFormField :label="$t('articleForm.tags')" name="tagIds">
           <USelectMenu
             v-model="state.tagIds"
             :items="taxonomy.tags"
             value-key="id"
             label-key="name"
             multiple
-            placeholder="Dodaj tagi"
+            :placeholder="$t('articleForm.tagsPlaceholder')"
             class="w-full"
           />
         </UFormField>

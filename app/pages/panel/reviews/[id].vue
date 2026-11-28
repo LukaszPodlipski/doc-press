@@ -21,7 +21,7 @@ useSeoMeta({ title: () => article.value?.title ?? 'Recenzja', robots: 'noindex, 
 const decisions = {
   approved: {
     title: 'Zatwierdzić i opublikować artykuł?',
-    description: 'Artykuł od razu pojawi się na stronie z podpisem autora.',
+    description: 'Artykuł pojawi się na stronie.',
     field: 'Komentarz dla lekarza (opcjonalnie)',
     button: { label: 'Zatwierdź i opublikuj', icon: 'i-lucide-check' },
     done: 'Opublikowano artykuł',

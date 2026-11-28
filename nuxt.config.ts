@@ -6,6 +6,7 @@ export default defineNuxtConfig({
     '@nuxt/ui',
     '@nuxt/eslint',
     '@nuxt/image',
+    '@nuxtjs/i18n',
     '@nuxt/test-utils/module',
     '@pinia/nuxt',
     'nuxt-auth-utils',
@@ -22,6 +23,13 @@ export default defineNuxtConfig({
       weights: [400, 500, 600, 700],
       subsets: ['latin', 'latin-ext'],
     },
+  },
+
+  i18n: {
+    locales: [{ code: 'pl', language: 'pl-PL', file: 'pl.json' }],
+    defaultLocale: 'pl',
+    strategy: 'no_prefix',
+    detectBrowserLanguage: false,
   },
 
   experimental: {

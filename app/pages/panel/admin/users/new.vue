@@ -27,8 +27,8 @@ const { data: specializations } = await useFetch('/api/panel/admin/specializatio
 })
 
 const roles = [
-  { label: 'Lekarz', value: 'doctor', description: 'Pisze artykuły i wysyła je do recenzji.' },
-  { label: 'Recenzent', value: 'reviewer', description: 'Zatwierdza albo odrzuca artykuły.' },
+  { label: 'Lekarz', value: 'doctor', description: 'Tworzy artykuły' },
+  { label: 'Recenzent', value: 'reviewer', description: 'Sprawdza artykuły' },
 ]
 
 const showPassword = ref(false)
@@ -187,7 +187,7 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
               Profil lekarza
             </h2>
             <p class="mt-1 text-sm text-muted">
-              Czytelnicy zobaczą te dane przy artykułach i na profilu lekarza.
+              Dane widoczne publicznie przy artykułach i na profilu lekarza.
             </p>
           </div>
           <div class="grid gap-5 sm:grid-cols-2">

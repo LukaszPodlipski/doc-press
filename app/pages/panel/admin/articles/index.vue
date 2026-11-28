@@ -5,6 +5,8 @@ import type { ArticleStatus } from '#shared/utils/article-workflow'
 definePageMeta({ layout: 'panel', roles: ['admin'] })
 useSeoMeta({ title: 'Artykuły', robots: 'noindex, nofollow' })
 
+const { t } = useI18n()
+
 const PAGE_SIZE = 20
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium' })
 
@@ -57,8 +59,8 @@ const matching = computed(() => {
 
 const tabs = computed<TabsItem[]>(() => [
   { label: 'Wszystkie', value: 'all', badge: matching.value.length },
-  ...(Object.keys(ARTICLE_STATUS_GROUPS) as ArticleStatus[]).map((value) => ({
-    label: ARTICLE_STATUS_GROUPS[value],
+  ...ARTICLE_STATUS_TABS.map((value) => ({
+    label: t(`articleStatusGroup.${value}`),
     value,
     badge: matching.value.filter((article) => article.status === value).length,
   })),

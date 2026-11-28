@@ -8,19 +8,19 @@ const props = defineProps<{
 const emit = defineEmits<{ change: [photoUrl: string | undefined] }>()
 
 const toast = useToast()
+const { t } = useI18n()
 const busy = ref<'upload' | 'remove'>()
 
-const WRONG_TYPE = 'Wybierz plik JPEG, PNG albo WebP.'
-const TOO_LARGE = 'Wybierz plik do 5 MB.'
-
-function showError(title: string, description = 'Spróbuj ponownie za chwilę.') {
+function showError(title: string, description = t('common.tryAgainLater')) {
   toast.add({ title, description, color: 'error', icon: 'i-lucide-circle-alert' })
 }
 
 async function uploadPhoto(file: unknown) {
   if (!(file instanceof File)) return
-  if (!AVATAR_TYPES.includes(file.type)) return showError('Nieobsługiwany format', WRONG_TYPE)
-  if (file.size > AVATAR_MAX_BYTES) return showError('Zdjęcie jest za duże', TOO_LARGE)
+  if (!AVATAR_TYPES.includes(file.type))
+    return showError(t('avatar.unsupportedFormat'), t('avatar.wrongType'))
+  if (file.size > AVATAR_MAX_BYTES)
+    return showError(t('avatar.tooLargeTitle'), t('avatar.tooLarge'))
 
   const body = new FormData()
   body.append('file', file)
@@ -31,12 +31,12 @@ async function uploadPhoto(file: unknown) {
       body,
     })
     emit('change', avatarUrl ?? undefined)
-    toast.add({ title: 'Zapisano zdjęcie', icon: 'i-lucide-check' })
+    toast.add({ title: t('avatar.saved'), icon: 'i-lucide-check' })
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode
-    if (status === 413) showError('Zdjęcie jest za duże', TOO_LARGE)
-    else if (status === 422) showError('Nie udało się odczytać zdjęcia', WRONG_TYPE)
-    else showError('Nie udało się zapisać zdjęcia')
+    if (status === 413) showError(t('avatar.tooLargeTitle'), t('avatar.tooLarge'))
+    else if (status === 422) showError(t('avatar.unreadable'), t('avatar.wrongType'))
+    else showError(t('avatar.saveFailed'))
   } finally {
     busy.value = undefined
   }
@@ -47,9 +47,9 @@ async function removePhoto() {
   try {
     await $fetch(props.endpoint, { method: 'DELETE' })
     emit('change', undefined)
-    toast.add({ title: 'Usunięto zdjęcie', icon: 'i-lucide-check' })
+    toast.add({ title: t('avatar.removed'), icon: 'i-lucide-check' })
   } catch {
-    showError('Nie udało się usunąć zdjęcia')
+    showError(t('avatar.removeFailed'))
   } finally {
     busy.value = undefined
   }
@@ -65,14 +65,14 @@ async function removePhoto() {
     :interactive="false"
     reset
     @update:model-value="uploadPhoto"
-    @reject="showError('Nieobsługiwany format', WRONG_TYPE)"
+    @reject="showError(t('avatar.unsupportedFormat'), t('avatar.wrongType'))"
   >
     <div class="flex flex-wrap items-center gap-5">
       <DoctorAvatar :doctor="doctor" size="3xl" />
       <div class="space-y-2">
         <div class="flex flex-wrap gap-2">
           <UButton
-            :label="doctor.photoUrl ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'"
+            :label="doctor.photoUrl ? t('avatar.change') : t('avatar.add')"
             icon="i-lucide-camera"
             color="neutral"
             variant="outline"
@@ -82,7 +82,7 @@ async function removePhoto() {
           />
           <UButton
             v-if="doctor.photoUrl"
-            label="Usuń zdjęcie"
+            :label="t('avatar.remove')"
             color="error"
             variant="ghost"
             :loading="busy === 'remove'"
@@ -90,9 +90,7 @@ async function removePhoto() {
             @click="removePhoto"
           />
         </div>
-        <p class="text-sm text-muted">
-          JPEG, PNG albo WebP do 5 MB. Zdjęcie zostanie przycięte do kwadratu.
-        </p>
+        <p class="text-sm text-muted">{{ t('avatar.hint') }}</p>
       </div>
     </div>
   </UFileUpload>

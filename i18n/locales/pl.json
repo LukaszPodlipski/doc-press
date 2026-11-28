@@ -1,0 +1,112 @@
+{
+  "common": {
+    "tryAgainLater": "Spróbuj ponownie za chwilę.",
+    "unsavedChanges": "Masz niezapisane zmiany. Wyjść bez zapisywania?",
+    "articleCount": "{n} artykuł | {n} artykuły | {n} artykułów"
+  },
+  "role": {
+    "admin": "Administrator",
+    "doctor": "Lekarz",
+    "reviewer": "Recenzent"
+  },
+  "articleStatus": {
+    "draft": "Szkic",
+    "in_review": "W recenzji",
+    "rejected": "Do poprawy",
+    "published": "Opublikowany"
+  },
+  "articleStatusGroup": {
+    "draft": "Szkice",
+    "in_review": "W recenzji",
+    "rejected": "Do poprawy",
+    "published": "Opublikowane"
+  },
+  "nav": {
+    "articles": "Artykuły",
+    "doctors": "Lekarze",
+    "panel": "Panel",
+    "login": "Zaloguj"
+  },
+  "panelNav": {
+    "articles": "Artykuły",
+    "accounts": "Konta",
+    "landing": "Strona główna",
+    "reviewQueue": "Do recenzji",
+    "myArticles": "Moje artykuły",
+    "myProfile": "Mój profil: {name}",
+    "logout": "Wyloguj się"
+  },
+  "error": {
+    "notFoundTitle": "Nie znaleziono strony",
+    "title": "Błąd",
+    "notFoundHeading": "Nie znaleźliśmy tej strony",
+    "heading": "Coś poszło nie tak",
+    "notFoundDescription": "Strona mogła zostać usunięta albo w adresie jest literówka.",
+    "description": "Spróbuj odświeżyć stronę za chwilę.",
+    "home": "Strona główna",
+    "allArticles": "Wszystkie artykuły"
+  },
+  "doctor": {
+    "pwzTitle": "numer prawa wykonywania zawodu"
+  },
+  "avatar": {
+    "wrongType": "Wybierz plik JPEG, PNG albo WebP.",
+    "tooLarge": "Wybierz plik do 5 MB.",
+    "unsupportedFormat": "Nieobsługiwany format",
+    "tooLargeTitle": "Zdjęcie jest za duże",
+    "unreadable": "Nie udało się odczytać zdjęcia",
+    "saveFailed": "Nie udało się zapisać zdjęcia",
+    "saved": "Zapisano zdjęcie",
+    "removed": "Usunięto zdjęcie",
+    "removeFailed": "Nie udało się usunąć zdjęcia",
+    "change": "Zmień zdjęcie",
+    "add": "Dodaj zdjęcie",
+    "remove": "Usuń zdjęcie",
+    "hint": "JPEG, PNG albo WebP do 5 MB. Zdjęcie zostanie przycięte do kwadratu."
+  },
+  "articleForm": {
+    "titlePlaceholder": "Tytuł artykułu",
+    "title": "Tytuł",
+    "category": "Kategoria",
+    "categoryPlaceholder": "Wybierz kategorię",
+    "tags": "Tagi",
+    "tagsPlaceholder": "Dodaj tagi"
+  },
+  "editor": {
+    "content": "Treść artykułu",
+    "placeholder": "Pisz albo wpisz „/”, aby wstawić nagłówek, listę lub cytat",
+    "formatting": "Formatowanie",
+    "insertBlock": "Wstaw blok",
+    "blockMenu": "Przeciągnij lub otwórz menu bloku",
+    "paragraph": "Akapit",
+    "heading": "Nagłówek",
+    "subheading": "Podtytuł",
+    "smallSubheading": "Mały podtytuł",
+    "bulletList": "Lista punktowana",
+    "orderedList": "Lista numerowana",
+    "blockquote": "Cytat",
+    "horizontalRule": "Linia oddzielająca",
+    "bold": "Pogrubienie",
+    "italic": "Kursywa",
+    "underline": "Podkreślenie",
+    "strike": "Przekreślenie",
+    "undo": "Cofnij",
+    "redo": "Ponów",
+    "headings": "Nagłówki",
+    "lists": "Listy",
+    "turnInto": "Zamień na",
+    "style": "Styl",
+    "insert": "Wstaw",
+    "clearFormatting": "Usuń formatowanie",
+    "duplicate": "Duplikuj",
+    "moveUp": "Przenieś wyżej",
+    "moveDown": "Przenieś niżej",
+    "delete": "Usuń",
+    "link": "Link",
+    "linkPlaceholder": "Wklej adres strony…",
+    "linkUrl": "Adres linku",
+    "applyLink": "Zastosuj link",
+    "openInNewTab": "Otwórz w nowej karcie",
+    "removeLink": "Usuń link"
+  }
+}

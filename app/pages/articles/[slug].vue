@@ -76,7 +76,7 @@ useSeoMeta({
       </p>
     </div>
 
-    <!-- eslint-disable-next-line vue/no-v-html -- rendered on the server from validated Tiptap JSON -->
+    <!-- eslint-disable-next-line vue/no-v-html -->
     <div class="article-body mt-10" v-html="article.html" />
 
     <ul v-if="article.tags.length" aria-label="Tagi" class="mt-12 flex flex-wrap gap-2">
@@ -84,11 +84,6 @@ useSeoMeta({
         <UBadge :label="tag.name" color="neutral" variant="outline" size="lg" />
       </li>
     </ul>
-
-    <p class="mt-10 flex gap-2 border-t border-default pt-6 text-sm text-muted">
-      <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
-      Artykuł ma charakter edukacyjny i nie zastępuje wizyty u lekarza.
-    </p>
   </UContainer>
 </template>
 

@@ -39,10 +39,3 @@ export function availableActions(role: Role, status: ArticleStatus): WorkflowAct
     (action) => canPerform(role, action) && nextStatus(status, action) !== null,
   )
 }
-
-export const ARTICLE_STATUS_LABELS: Record<ArticleStatus, string> = {
-  draft: 'Szkic',
-  in_review: 'W recenzji',
-  rejected: 'Do poprawy',
-  published: 'Opublikowany',
-}

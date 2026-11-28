@@ -72,7 +72,7 @@ test('an article in review opens read-only, without editing actions', async ({ p
   await gotoHydrated(page, `/panel/articles/${id}`)
 
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
-  await expect(page.getByText('Czeka na decyzję recenzenta')).toBeVisible()
+  await expect(page.getByText('Oczekiwanie na decyzję recenzenta')).toBeVisible()
   await expect(body(page)).toHaveAttribute('contenteditable', 'false')
   await expect(page.getByRole('toolbar', { name: 'Formatowanie' })).toBeHidden()
   await expect(page.getByRole('button', { name: /Zapisz|Wyślij do recenzji/ })).toHaveCount(0)

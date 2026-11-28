@@ -8,7 +8,6 @@ defineProps<{
 </script>
 
 <template>
-  <!-- IPX cannot read /media files from S3; avatars are resized on upload instead -->
   <UAvatar
     :src="doctor.photoUrl"
     :text="doctor.initials"

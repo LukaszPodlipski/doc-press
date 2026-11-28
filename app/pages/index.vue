@@ -58,7 +58,7 @@ function search() {
             @submit.prevent="search"
           >
             <label for="landing-search" class="mb-2.5 block text-base font-medium text-highlighted">
-              Co cię niepokoi?
+              Co cię interesuje?
             </label>
             <UFieldGroup size="xl" class="w-full">
               <UInput
@@ -74,10 +74,6 @@ function search() {
               />
               <UButton type="submit" label="Szukaj" class="h-14 px-6 text-base" />
             </UFieldGroup>
-            <p class="mt-3 flex gap-2 text-sm text-muted">
-              <UIcon name="i-lucide-info" class="mt-0.5 size-4 shrink-0" />
-              Artykuły mają charakter edukacyjny i nie zastępują wizyty u lekarza.
-            </p>
           </form>
         </div>
 
@@ -184,8 +180,8 @@ function search() {
             Nasi lekarze
           </h2>
           <p class="mt-4 max-w-sm text-base text-pretty text-toned">
-            Piszą tu wyłącznie lekarze. Na pieczątce przy nazwisku jest numer prawa wykonywania
-            zawodu (PWZ). Zanim artykuł się ukaże, czyta go recenzent.
+            Masz zaufanie do konkretnego lekarza? Na jego profilu znajdziesz wszystkie jego artykuły
+            w jednym miejscu.
           </p>
           <NuxtLink
             to="/doctors"

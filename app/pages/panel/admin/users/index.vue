@@ -168,7 +168,7 @@ async function setActive(account: Account, isActive: boolean) {
         <UTable
           :data="pageRows"
           :columns="columns"
-          :empty="accounts.length ? 'Żadne konto nie pasuje do wyszukiwania.' : 'Nie ma kont.'"
+          :empty="accounts.length ? 'Żadne konto nie pasuje do wyszukiwania.' : 'Brak kont.'"
           aria-label="Konta"
           class="shrink-0"
           :ui="{ th: 'text-sm', td: 'text-sm text-toned' }"
@@ -185,13 +185,13 @@ async function setActive(account: Account, isActive: boolean) {
                 </NuxtLink>
                 <p class="break-all text-muted">{{ row.original.email }}</p>
                 <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
-                  <span>{{ ROLE_LABELS[row.original.role] }}</span>
+                  <span>{{ $t(`role.${row.original.role}`) }}</span>
                   <UBadge v-if="!row.original.isActive" label="Nieaktywne" color="neutral" />
                 </div>
               </div>
             </div>
           </template>
-          <template #role-cell="{ row }">{{ ROLE_LABELS[row.original.role] }}</template>
+          <template #role-cell="{ row }">{{ $t(`role.${row.original.role}`) }}</template>
           <template #profile-cell="{ row }">
             <template v-if="row.original.doctorProfile">
               <p class="tabular-nums">PWZ {{ row.original.doctorProfile.pwzNumber }}</p>
@@ -247,9 +247,7 @@ async function setActive(account: Account, isActive: boolean) {
         v-model:open="confirmOpen"
         title="Dezaktywować konto?"
         :description="
-          confirming
-            ? `${accountName(confirming)} nie zaloguje się do panelu, a otwarta sesja wygaśnie.`
-            : undefined
+          confirming ? `${accountName(confirming)} utraci dostęp do panelu.` : undefined
         "
         :dismissible="!changing"
       >

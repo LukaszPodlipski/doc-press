@@ -82,8 +82,8 @@ test('a search from the home page shows the matching articles', async ({ page })
   const word = title.split(' ')[1]!
 
   await gotoHydrated(page, '/')
-  await page.getByLabel('Co cię niepokoi?').fill(word.toUpperCase())
-  await page.getByLabel('Co cię niepokoi?').press('Enter')
+  await page.getByLabel('Co cię interesuje?').fill(word.toUpperCase())
+  await page.getByLabel('Co cię interesuje?').press('Enter')
 
   await page.waitForURL(/\/articles\?q=/)
   await expect(page.getByRole('link', { name: title })).toBeVisible()

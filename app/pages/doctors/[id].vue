@@ -26,7 +26,7 @@ const fullName = computed(() => {
 useSeoMeta({
   title: fullName,
   description: () =>
-    `${fullName.value}, ${doctor.value?.specializations.join(', ')}. Artykuły o zdrowiu po recenzji.`,
+    `${fullName.value}, ${doctor.value?.specializations.join(', ')}. Artykuły o zdrowiu.`,
   ogTitle: fullName,
   ogType: 'profile',
   ogImage: () => doctor.value?.photoUrl,

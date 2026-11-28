@@ -129,7 +129,7 @@ async function saveProfile(event: FormSubmitEvent<OwnProfileInput>) {
           <div>
             <h2 class="font-serif text-xl font-semibold text-highlighted">Dane konta</h2>
             <p class="mt-1 text-sm text-muted">
-              <span class="break-all">{{ profile.email }}</span> · {{ ROLE_LABELS[profile.role] }}
+              <span class="break-all">{{ profile.email }}</span> · {{ $t(`role.${profile.role}`) }}
             </p>
           </div>
           <div class="grid gap-5 sm:grid-cols-2">

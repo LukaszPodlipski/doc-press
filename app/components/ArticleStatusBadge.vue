@@ -14,7 +14,7 @@ const colors: Record<ArticleStatus, BadgeProps['color']> = {
 
 <template>
   <UBadge
-    :label="ARTICLE_STATUS_LABELS[status]"
+    :label="$t(`articleStatus.${status}`)"
     :color="colors[status]"
     variant="subtle"
     size="lg"

@@ -4,7 +4,7 @@ import { loginSchema, type LoginInput } from '#shared/schemas/auth'
 
 useSeoMeta({
   title: 'Logowanie',
-  description: 'Panel dla lekarzy, recenzentów i administratorów DocPress.',
+  description: 'Panel administracyjny DocPress.',
   robots: 'noindex, nofollow',
 })
 
@@ -23,7 +23,7 @@ function redirectTo(role: Role) {
 function errorMessage(cause: unknown) {
   const status = (cause as { statusCode?: number }).statusCode
   if (status === 401) return 'Nieprawidłowy e-mail lub hasło.'
-  if (status === 403) return 'To konto jest nieaktywne. Jeśli to pomyłka, napisz do administratora.'
+  if (status === 403) return 'To konto jest nieaktywne.'
   return 'Nie udało się zalogować. Sprawdź połączenie i spróbuj ponownie.'
 }
 
@@ -44,7 +44,7 @@ async function onSubmit(event: FormSubmitEvent<LoginInput>) {
     <h1
       class="text-center font-serif text-3xl leading-[1.1] font-semibold tracking-[-0.015em] text-balance text-highlighted sm:text-4xl"
     >
-      Logowanie do panelu
+      Logowanie do panelu administracyjnego
     </h1>
 
     <UForm :schema="loginSchema" :state="state" class="mt-8 space-y-6" @submit="onSubmit">

@@ -24,8 +24,8 @@ const gutter = 'px-4 sm:px-20'
     :image="false"
     :mention="false"
     :editable="editable"
-    :editor-props="{ attributes: { 'aria-label': 'Treść artykułu' } }"
-    placeholder="Pisz albo wpisz „/”, aby wstawić nagłówek, listę lub cytat"
+    :editor-props="{ attributes: { 'aria-label': $t('editor.content') } }"
+    :placeholder="$t('editor.placeholder')"
     :ui="{
       root: 'flex flex-1 flex-col',
       content: column,
@@ -44,7 +44,7 @@ const gutter = 'px-4 sm:px-20'
       <UEditorToolbar
         :editor="editor"
         :items="toolbar"
-        aria-label="Formatowanie"
+        :aria-label="$t('editor.formatting')"
         class="mx-auto max-w-3xl sm:px-16"
       >
         <template #link>
@@ -77,7 +77,7 @@ const gutter = 'px-4 sm:px-20'
           color="neutral"
           variant="ghost"
           size="sm"
-          aria-label="Wstaw blok"
+          :aria-label="$t('editor.insertBlock')"
           :class="ui.handle()"
           @click="
             (event: MouseEvent) => {
@@ -101,7 +101,7 @@ const gutter = 'px-4 sm:px-20'
             variant="ghost"
             active-variant="soft"
             size="sm"
-            aria-label="Przeciągnij lub otwórz menu bloku"
+            :aria-label="$t('editor.blockMenu')"
             :active="open"
             :class="ui.handle()"
           />

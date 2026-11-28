@@ -28,7 +28,7 @@ const statusNote = computed(() => {
   if (!article.value) return ''
   switch (article.value.status) {
     case 'in_review':
-      return 'Czeka na decyzję recenzenta. Do tego czasu nie można go edytować.'
+      return 'Oczekiwanie na decyzję recenzenta. Edycja artykułu jest niemożliwa.'
     case 'published':
       return 'Opublikowanego artykułu nie można już edytować.'
     default:

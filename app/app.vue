@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { pl } from '@nuxt/ui/locale'
+import * as locales from '@nuxt/ui/locale'
+
+const { locale } = useI18n()
 
 useHead({
-  htmlAttrs: { lang: 'pl' },
+  htmlAttrs: { lang: locale },
   link: [
     { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
     { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
@@ -18,7 +20,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <UApp :locale="pl">
+  <UApp :locale="locales[locale]">
     <NuxtLoadingIndicator />
     <NuxtLayout>
       <NuxtPage />

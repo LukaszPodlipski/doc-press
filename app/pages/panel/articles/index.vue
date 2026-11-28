@@ -6,6 +6,7 @@ definePageMeta({ layout: 'panel', roles: ['doctor'] })
 useSeoMeta({ title: 'Moje artykuły', robots: 'noindex, nofollow' })
 
 const toast = useToast()
+const { t } = useI18n()
 const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
 
 const {
@@ -23,8 +24,8 @@ const filter = ref<'all' | ArticleStatus>('all')
 
 const tabs = computed<TabsItem[]>(() => [
   { label: 'Wszystkie', value: 'all', badge: articles.value.length },
-  ...(Object.keys(ARTICLE_STATUS_GROUPS) as ArticleStatus[]).map((status) => ({
-    label: ARTICLE_STATUS_GROUPS[status],
+  ...ARTICLE_STATUS_TABS.map((status) => ({
+    label: t(`articleStatusGroup.${status}`),
     value: status,
     badge: articles.value.filter((article) => article.status === status).length,
   })),
@@ -62,7 +63,7 @@ async function submitArticle(article: Article) {
   } catch (failure) {
     const conflict = isConflict(failure)
     toast.add({
-      title: conflict ? 'Status artykułu właśnie się zmienił' : 'Nie udało się wysłać artykułu',
+      title: conflict ? 'Status artykułu zmienił się' : 'Nie udało się wysłać artykułu',
       description: conflict ? 'Lista została odświeżona.' : 'Spróbuj ponownie za chwilę.',
       color: 'error',
       icon: 'i-lucide-circle-alert',
@@ -82,7 +83,7 @@ async function deleteDraft(article: Article) {
   } catch (failure) {
     const conflict = isConflict(failure)
     toast.add({
-      title: conflict ? 'Status artykułu właśnie się zmienił' : 'Nie udało się usunąć szkicu',
+      title: conflict ? 'Status artykułu zmienił się' : 'Nie udało się usunąć szkicu',
       description: conflict ? 'Lista została odświeżona.' : 'Spróbuj ponownie za chwilę.',
       color: 'error',
       icon: 'i-lucide-circle-alert',

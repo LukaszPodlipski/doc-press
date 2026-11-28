@@ -4,6 +4,7 @@ import type { LocationQueryRaw } from 'vue-router'
 import { PUBLIC_PAGE_SIZE } from '#shared/schemas/public'
 
 const route = useRoute()
+const { t } = useI18n()
 const param = (name: string) => {
   const value = route.query[name]
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
@@ -28,8 +29,8 @@ useSeoMeta({
   title: () => (q.value ? `${heading.value}: „${q.value}”` : heading.value),
   description: () =>
     activeCategory.value
-      ? `Artykuły lekarzy w dziale ${activeCategory.value.name}. Każdy przeszedł recenzję.`
-      : 'Artykuły o zdrowiu pisane przez lekarzy. Każdy przeszedł recenzję przed publikacją.',
+      ? `Artykuły lekarzy w dziale ${activeCategory.value.name}.`
+      : 'Artykuły o zdrowiu pisane przez lekarzy.',
   ogTitle: heading,
   robots: () => (q.value || doctor.value ? 'noindex, follow' : undefined),
 })
@@ -60,14 +61,13 @@ const selectedDoctor = computed({
 
 const summary = computed(() => {
   if (!articles.value) return ''
-  const count = pluralize(articles.value.total, ['artykuł', 'artykuły', 'artykułów'])
-  return q.value ? `${count} dla „${q.value}”` : `${count}, każdy po recenzji`
+  const count = t('common.articleCount', articles.value.total)
+  return q.value ? `${count} dla „${q.value}”` : `${count}`
 })
 
 const emptyMessage = computed(() => {
   if (page.value > 1) return 'Na tej stronie nie ma już artykułów.'
-  if (q.value)
-    return `Nie znaleźliśmy artykułów dla „${q.value}”. Sprawdź pisownię albo wpisz krótsze słowo.`
+  if (q.value) return `Nie znaleźliśmy artykułów dla „${q.value}”.`
   if (filtered.value) return 'Żaden artykuł nie pasuje do wybranych filtrów.'
   return 'Nie ma jeszcze opublikowanych artykułów.'
 })

@@ -3,16 +3,17 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 
 const route = useRoute()
 const { user } = useUserSession()
+const { t } = useI18n()
 
 const account = computed(() =>
   user.value
-    ? { label: 'Panel', icon: 'i-lucide-layout-dashboard', to: PANEL_HOME[user.value.role] }
-    : { label: 'Zaloguj', icon: 'i-lucide-log-in', to: '/login' },
+    ? { label: t('nav.panel'), icon: 'i-lucide-layout-dashboard', to: PANEL_HOME[user.value.role] }
+    : { label: t('nav.login'), icon: 'i-lucide-log-in', to: '/login' },
 )
 
 const items = computed<NavigationMenuItem[]>(() => [
-  { label: 'Artykuły', to: '/articles', active: route.path.startsWith('/articles') },
-  { label: 'Lekarze', to: '/doctors', active: route.path.startsWith('/doctors') },
+  { label: t('nav.articles'), to: '/articles', active: route.path.startsWith('/articles') },
+  { label: t('nav.doctors'), to: '/doctors', active: route.path.startsWith('/doctors') },
 ])
 </script>
 

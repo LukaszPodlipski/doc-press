@@ -59,7 +59,7 @@ function openLink() {
 
 <template>
   <UPopover v-model:open="open" :ui="{ content: 'p-0.5' }">
-    <UTooltip text="Link">
+    <UTooltip :text="$t('editor.link')">
       <UButton
         icon="i-lucide-link"
         color="neutral"
@@ -67,7 +67,7 @@ function openLink() {
         variant="ghost"
         active-variant="soft"
         size="sm"
-        aria-label="Link"
+        :aria-label="$t('editor.link')"
         :active="active"
         :disabled="disabled"
       />
@@ -80,8 +80,8 @@ function openLink() {
         name="url"
         type="url"
         variant="none"
-        placeholder="Wklej adres strony…"
-        aria-label="Adres linku"
+        :placeholder="$t('editor.linkPlaceholder')"
+        :aria-label="$t('editor.linkUrl')"
         class="w-72"
         @keydown.enter.prevent="setLink"
       >
@@ -90,7 +90,7 @@ function openLink() {
             icon="i-lucide-corner-down-left"
             variant="ghost"
             size="sm"
-            aria-label="Zastosuj link"
+            :aria-label="$t('editor.applyLink')"
             :disabled="!url"
             @click="setLink"
           />
@@ -100,7 +100,7 @@ function openLink() {
             color="neutral"
             variant="ghost"
             size="sm"
-            aria-label="Otwórz w nowej karcie"
+            :aria-label="$t('editor.openInNewTab')"
             :disabled="!url"
             @click="openLink"
           />
@@ -109,7 +109,7 @@ function openLink() {
             color="neutral"
             variant="ghost"
             size="sm"
-            aria-label="Usuń link"
+            :aria-label="$t('editor.removeLink')"
             :disabled="!active"
             @click="removeLink"
           />

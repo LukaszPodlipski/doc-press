@@ -7,9 +7,3 @@ export const PANEL_HOME: Record<Role, string> = {
   doctor: '/panel/articles',
   reviewer: '/panel/reviews',
 }
-
-export const ROLE_LABELS: Record<Role, string> = {
-  admin: 'Administrator',
-  doctor: 'Lekarz',
-  reviewer: 'Recenzent',
-}
