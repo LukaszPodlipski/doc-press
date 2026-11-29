@@ -12,6 +12,13 @@ defineExpose({ focus: () => editorRef.value?.editor?.commands.focus('start') })
 
 const column = 'mx-auto w-full max-w-3xl'
 const gutter = 'px-4 sm:px-20'
+// an invisible copy reserves room for a wrapped placeholder, so it doesn't overlap the next block
+const placeholderSpace = [
+  '[&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:after:content-[attr(data-placeholder)]',
+  '[&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:after:block',
+  '[&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:after:invisible',
+  '[&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:after:-mt-[1lh]',
+]
 </script>
 
 <template>
@@ -34,6 +41,7 @@ const gutter = 'px-4 sm:px-20'
         'pt-8 pb-24 text-base/7',
         '[&_:is(h1,h2,h3,h4,h5,h6)]:font-serif [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold [&_:is(h1,h2,h3,h4,h5,h6)]:text-balance',
         '[&_h2]:text-3xl/tight [&_h3]:text-2xl/tight [&_h4]:text-xl/snug',
+        placeholderSpace,
       ],
     }"
   >
