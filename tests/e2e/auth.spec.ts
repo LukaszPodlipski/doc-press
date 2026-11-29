@@ -61,7 +61,7 @@ test.describe('logged out', () => {
     await fillLoginForm(page, demoAccounts.reviewer.email)
 
     await page.waitForURL('/panel/reviews')
-    await expect(page.getByRole('heading', { name: 'Do recenzji' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Recenzje' })).toBeVisible()
   })
 
   test('the redirect target must be a panel path', async ({ page }) => {

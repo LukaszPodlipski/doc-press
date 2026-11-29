@@ -127,6 +127,54 @@ describe('review queue', () => {
   })
 })
 
+describe('review history', () => {
+  type HistoryEntry = {
+    decision: string
+    comment: string | null
+    article: { id: string; status: string; doctor: { lastName: string } }
+  }
+
+  async function history(account: DemoAccount) {
+    const response = await api(account, 'GET', '/review-history')
+    expect(response.status).toBe(200)
+    return (await response.json()) as HistoryEntry[]
+  }
+
+  it("the history lists the reviewer's decisions, newest first", async () => {
+    const rejected = await submittedArticle()
+    const approved = await submittedArticle()
+    await decide('reviewer', rejected.id, { decision: 'rejected', comment: 'Brak źródeł' })
+    await decide('reviewer', approved.id, { decision: 'approved' })
+
+    const entries = await history('reviewer')
+    const ids = entries.map(({ article }) => article.id)
+
+    expect(ids.indexOf(approved.id)).toBeLessThan(ids.indexOf(rejected.id))
+    expect(entries.find(({ article }) => article.id === rejected.id)).toMatchObject({
+      decision: 'rejected',
+      comment: 'Brak źródeł',
+      article: { status: 'rejected', doctor: { lastName: expect.any(String) } },
+    })
+    expect(entries.find(({ article }) => article.id === approved.id)).toMatchObject({
+      decision: 'approved',
+      article: { status: 'published' },
+    })
+  })
+
+  it("the history leaves out other reviewers' decisions", async () => {
+    const article = await submittedArticle()
+    await decide('admin', article.id, { decision: 'approved' })
+
+    const ids = (await history('reviewer')).map(({ article }) => article.id)
+
+    expect(ids).not.toContain(article.id)
+  })
+
+  it('a doctor cannot read the review history', async () => {
+    expect((await api('doctor', 'GET', '/review-history')).status).toBe(403)
+  })
+})
+
 describe('review decisions', () => {
   it('a reviewer approves and the article is published', async () => {
     const article = await submittedArticle()

@@ -69,6 +69,26 @@ test.describe('reviewer', () => {
     await expect(queued(page, title)).toBeVisible()
   })
 
+  test('a decided article shows up under the reviewed tab with the comment', async ({ page }) => {
+    const { title } = await createArticle('in_review')
+
+    await openFromQueue(page, title)
+    await page.getByRole('button', { name: 'Odrzuć', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Co lekarz ma poprawić?').fill(COMMENT)
+    await dialog.getByRole('button', { name: 'Odrzuć artykuł' }).click()
+    await page.waitForURL('/panel/reviews')
+
+    await page.getByRole('tab', { name: /Zrecenzowane/ }).click()
+    await page.waitForURL('/panel/reviews?tab=reviewed')
+    const entry = page
+      .getByRole('list', { name: 'Zrecenzowane artykuły' })
+      .getByRole('listitem')
+      .filter({ hasText: title })
+    await expect(entry.getByText('Odrzucono')).toBeVisible()
+    await expect(entry.getByText(COMMENT)).toBeVisible()
+  })
+
   test('an article sent back after a rejection is marked in the queue', async ({ page }) => {
     const { title: resubmitted } = await createArticle('resubmitted')
     const { title: fresh } = await createArticle('in_review')
@@ -87,6 +107,6 @@ test.describe('doctor', () => {
     await page.goto('/panel/reviews')
 
     await page.waitForURL('/panel/articles')
-    await expect(page.getByRole('heading', { name: 'Do recenzji' })).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'Recenzje' })).toBeHidden()
   })
 })

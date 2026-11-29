@@ -69,14 +69,14 @@ async function sendDecision(event: FormSubmitEvent<ReviewDecisionInput>) {
       icon: 'i-lucide-check',
     })
     open.value = false
-    await refreshNuxtData('review-queue')
+    await refreshNuxtData(['review-queue', 'review-history'])
     await navigateTo(listPath.value)
   } catch (failure) {
     const conflict = (failure as { statusCode?: number }).statusCode === 409
     toast.add({ ...failureMessage(failure), color: 'error', icon: 'i-lucide-circle-alert' })
     open.value = false
     if (conflict) {
-      await refreshNuxtData('review-queue')
+      await refreshNuxtData(['review-queue', 'review-history'])
       await navigateTo(listPath.value)
     }
   } finally {
