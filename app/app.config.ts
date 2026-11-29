@@ -4,6 +4,13 @@ export default defineAppConfig({
       primary: 'teal',
       neutral: 'slate',
     },
+    formField: {
+      variants: {
+        orientation: {
+          vertical: { container: 'mt-2' },
+        },
+      },
+    },
     footer: {
       slots: {
         root: 'border-t border-default',

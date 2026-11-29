@@ -36,7 +36,7 @@ const notice = computed(() => {
     case 'published':
       return {
         title: 'Artykuł jest opublikowany',
-        description: 'Zapisane zmiany od razu zobaczą czytelnicy. Adres artykułu się nie zmieni.',
+        description: 'Zapisane zmiany zostaną automatycznie opublikowane.',
         color: 'warning' as const,
       }
     case 'in_review':
