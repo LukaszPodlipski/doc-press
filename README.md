@@ -39,6 +39,18 @@ pnpm db:seed
 pnpm dev
 ```
 
+**Optional: [just](https://github.com/casey/just)** (`brew install just`) wraps the common sequences:
+
+| Recipe          | Description                                                       |
+| --------------- | ----------------------------------------------------------------- |
+| `just dev`      | Postgres and RustFS in Docker, migrations, dev server with reload |
+| `just up`       | the whole stack in Docker (`docker compose up --build`)           |
+| `just down`     | stop the containers                                               |
+| `just reset`    | drop the data and start the whole stack again                     |
+| `just seed`     | replace the database contents with demo data                      |
+| `just check`    | lint, typecheck and Vitest                                        |
+| `just e2e [..]` | Playwright against :3000, then restore the demo data              |
+
 ## Commands
 
 | Command                       | Description                              |
