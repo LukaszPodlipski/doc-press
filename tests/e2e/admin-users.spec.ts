@@ -135,6 +135,9 @@ test.describe('admin', () => {
 
   test('the admin cannot deactivate their own account', async ({ page }) => {
     await gotoHydrated(page, '/panel/admin/users')
+    await page
+      .getByRole('textbox', { name: 'Szukaj po nazwisku lub e-mailu' })
+      .fill('admin@demo.local')
 
     const own = accountRow(page, 'admin@demo.local')
     await expect(own).toContainText('Twoje konto')

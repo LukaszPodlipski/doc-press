@@ -16,20 +16,16 @@ import { DEMO_PASSWORD, demoAccounts } from '../../shared/demo-accounts'
 import { pwzCheckDigit } from '../../shared/utils/pwz'
 import { slugify } from '../../shared/utils/slugify'
 import * as schema from './schema'
-import {
-  bioExtras,
-  categories,
-  closingNote,
-  landing,
-  rejectionComments,
-  specializationBios,
-  specializations,
-  tags,
-  type SeedCategory,
-  type SeedArticle,
-} from './seed-content'
+import { categories, landing, rejectionComments, specializations, tags } from './seed-content'
 
 type Role = (typeof schema.role.enumValues)[number]
+type Status = (typeof schema.articleStatus.enumValues)[number]
+
+interface SeedArticle {
+  status: Status
+  /** rejected once before, revised and resubmitted */
+  resubmitted?: boolean
+}
 
 interface SeedDoctor {
   email: string
@@ -45,6 +41,15 @@ interface SeedDoctor {
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = new Date('2026-10-20T08:00:00Z').getTime()
+const DOCTOR_COUNT = 30
+const REVIEWER_COUNT = 5
+// published / in_review / draft / rejected, out of 100 articles
+const STATUS_COUNTS: Record<Status, number> = {
+  published: 60,
+  in_review: 15,
+  draft: 15,
+  rejected: 10,
+}
 const TITLES = ['lek.', 'dr n. med.', 'dr hab. n. med.', 'prof. dr hab. n. med.']
 // "Notionists" by Zoish (CC0), downloaded once from the DiceBear API
 const AVATARS_PER_SEX = 15
@@ -90,44 +95,33 @@ function pwzNumber() {
   }
 }
 
-function generatedDoctors(): SeedDoctor[] {
-  const primary = [
-    'dermatologia',
-    'neurologia',
-    'endokrynologia',
-    'psychiatria',
-    'ortopedia',
-    'ginekologia',
-    'dermatologia',
-    'endokrynologia',
-    'psychiatria',
-  ]
-  const extra = specializations.filter((name) => name !== 'kardiologia' && name !== 'pediatria')
-  const emails = new Set<string>()
+const usedEmails = new Set<string>()
 
-  return primary.map((specialization) => {
-    const sex = faker.helpers.arrayElement(['female', 'male'] as const)
-    const firstName = faker.person.firstName(sex)
-    // fakerPL returns masculine surnames for women too: Sobolewski -> Sobolewska
-    const lastName =
-      sex === 'female'
-        ? faker.person.lastName(sex).replace(/(sk|ck|dzk)i$/, '$1a')
-        : faker.person.lastName(sex)
+function person() {
+  const sex = faker.helpers.arrayElement(['female', 'male'] as const)
+  const firstName = faker.person.firstName(sex)
+  // fakerPL returns masculine surnames for women too: Sobolewski -> Sobolewska
+  const lastName =
+    sex === 'female'
+      ? faker.person.lastName(sex).replace(/(sk|ck|dzk)i$/, '$1a')
+      : faker.person.lastName(sex)
+
+  let email = `${slugify(firstName)}.${slugify(lastName)}@demo.local`
+  for (let n = 2; usedEmails.has(email); n++) {
+    email = `${slugify(firstName)}.${slugify(lastName)}${n}@demo.local`
+  }
+  usedEmails.add(email)
+  return { email, firstName, lastName, sex }
+}
+
+function generatedDoctors(count: number): SeedDoctor[] {
+  return Array.from({ length: count }, (_, index) => {
+    const specialization = specializations[index % specializations.length]!
     const second = faker.datatype.boolean(0.4)
-      ? faker.helpers.arrayElement(extra.filter((name) => name !== specialization))
+      ? faker.helpers.arrayElement(specializations.filter((name) => name !== specialization))
       : undefined
-
-    let email = `${slugify(firstName)}.${slugify(lastName)}@demo.local`
-    for (let n = 2; emails.has(email); n++) {
-      email = `${slugify(firstName)}.${slugify(lastName)}${n}@demo.local`
-    }
-    emails.add(email)
-
     return {
-      email,
-      firstName,
-      lastName,
-      sex,
+      ...person(),
       title: faker.helpers.arrayElement(TITLES),
       specializations: second ? [specialization, second] : [specialization],
     }
@@ -197,22 +191,30 @@ function heading(text: string): JSONContent {
   return { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text }] }
 }
 
-function articleContent(category: SeedCategory, article: SeedArticle): JSONContent {
-  const sections = faker.helpers.arrayElements(category.sections, 2)
+function sentenceCase(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+function articleContent(): JSONContent {
+  const sections = faker.number.int({ min: 2, max: 3 })
   return {
     type: 'doc',
     content: [
-      paragraph(article.lead),
-      ...sections.flatMap((section) => [heading(section.heading), paragraph(section.text)]),
-      heading(category.checklist.heading),
+      paragraph(faker.lorem.paragraph(3)),
+      ...Array.from({ length: sections }, () => [
+        heading(sentenceCase(faker.lorem.words({ min: 2, max: 4 }))),
+        paragraph(faker.lorem.paragraph(5)),
+        paragraph(faker.lorem.paragraph(4)),
+      ]).flat(),
+      heading(sentenceCase(faker.lorem.words(3))),
       {
         type: 'bulletList',
-        content: category.checklist.items.map((item) => ({
+        content: Array.from({ length: faker.number.int({ min: 3, max: 5 }) }, () => ({
           type: 'listItem',
-          content: [paragraph(item)],
+          content: [paragraph(faker.lorem.sentence())],
         })),
       },
-      paragraph(closingNote),
+      paragraph(faker.lorem.paragraph(2)),
     ],
   }
 }
@@ -318,11 +320,16 @@ async function seed() {
       .insert(schema.articleTags)
       .values(tags.map((name) => ({ id: tagIds.get(name)!, name, slug: slugify(name) })))
 
+    for (const account of Object.values(demoAccounts)) usedEmails.add(account.email)
     const staff: { email: string; role: Role; firstName: string; lastName: string; sex: Sex }[] = [
       { ...demoAccounts.admin, sex: 'female' },
       { ...demoAccounts.reviewer, sex: 'male' },
+      ...Array.from({ length: REVIEWER_COUNT - 1 }, () => ({
+        ...person(),
+        role: 'reviewer' as const,
+      })),
     ]
-    const doctors: SeedDoctor[] = [
+    const fixedDoctors: SeedDoctor[] = [
       {
         ...demoAccounts.doctor,
         sex: 'female',
@@ -352,8 +359,8 @@ async function seed() {
         specializations: ['ginekologia', 'endokrynologia'],
         noArticles: true,
       },
-      ...generatedDoctors(),
     ]
+    const doctors = [...fixedDoctors, ...generatedDoctors(DOCTOR_COUNT - fixedDoctors.length)]
 
     const avatars = avatarFiles([...doctors, ...staff])
     const withPhotos = await uploadAvatars([...avatars.values()])
@@ -390,10 +397,7 @@ async function seed() {
         userId: userIds.get(doctor.email)!,
         title: doctor.title,
         pwzNumber: pwzNumber(),
-        bio: [
-          specializationBios[doctor.specializations[0]!],
-          ...faker.helpers.arrayElements(bioExtras, { min: 1, max: 2 }),
-        ].join(' '),
+        bio: faker.lorem.sentences({ min: 2, max: 3 }),
       }
     })
     await tx.insert(schema.doctorProfiles).values(profiles)
@@ -406,30 +410,58 @@ async function seed() {
       ),
     )
 
-    const authors = doctors.filter((doctor) => !doctor.noArticles)
-    const generatedAuthors = authors.slice(2)
-    const reviewerId = userIds.get(demoAccounts.reviewer.email)!
+    const authors = doctors.filter(
+      (doctor) => !doctor.noArticles && doctor.email !== demoAccounts.doctor.email,
+    )
+    const reviewerIds = staff.map((account) => userIds.get(account.email)!)
     const articleRows: (typeof schema.articles.$inferInsert)[] = []
     const tagLinks: (typeof schema.articleTagLinks.$inferInsert)[] = []
     const reviewRows: (typeof schema.reviews.$inferInsert)[] = []
 
+    // the demo doctor's own articles cover every status, the rest are drawn at random
+    const demoDoctorArticles: SeedArticle[] = [
+      { status: 'published', resubmitted: true },
+      { status: 'published' },
+      { status: 'in_review', resubmitted: true },
+      { status: 'in_review' },
+      { status: 'draft' },
+      { status: 'rejected' },
+    ]
+    const remaining = { ...STATUS_COUNTS }
+    for (const { status } of demoDoctorArticles) remaining[status]--
+    const drawn = faker.helpers.shuffle(
+      (Object.keys(remaining) as Status[]).flatMap((status) =>
+        Array.from({ length: remaining[status] }, () => status),
+      ),
+    )
+
     for (const category of categories) {
       const candidates = category.specialization
         ? authors.filter((doctor) => doctor.specializations.includes(category.specialization!))
-        : generatedAuthors
+        : authors
 
-      category.articles.forEach((article, index) => {
+      category.titles.forEach((title, index) => {
+        const ownedByDemoDoctor = category.specialization === 'kardiologia' && index < 6
+        const author = ownedByDemoDoctor ? fixedDoctors[0]! : candidates[index % candidates.length]!
+        const status = ownedByDemoDoctor ? demoDoctorArticles[index]!.status : drawn.pop()!
+        const article: SeedArticle = ownedByDemoDoctor
+          ? demoDoctorArticles[index]!
+          : {
+              status,
+              resubmitted:
+                (status === 'published' && faker.datatype.boolean(0.2)) ||
+                (status === 'in_review' && faker.datatype.boolean(0.3)),
+            }
         const id = ids()
-        const author = candidates[index % candidates.length]!
         const { reviews, ...dates } = timeline(article)
 
         articleRows.push({
           id,
           doctorId: profileIds.get(author.email)!,
           categoryId: categoryIds.get(category.name)!,
-          title: article.title,
-          slug: article.slug ?? slugify(article.title),
-          content: articleContent(category, article),
+          title,
+          slug: slugify(title),
+          content: articleContent(),
           status: article.status,
           ...dates,
         })
@@ -442,7 +474,7 @@ async function seed() {
           reviewRows.push({
             id: ids(),
             articleId: id,
-            reviewerId,
+            reviewerId: faker.helpers.arrayElement(reviewerIds),
             decision: review.decision,
             comment:
               review.decision === 'rejected' ? faker.helpers.arrayElement(rejectionComments) : null,
