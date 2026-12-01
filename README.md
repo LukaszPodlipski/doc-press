@@ -51,6 +51,8 @@ pnpm dev
 | `just check`    | lint, typecheck and Vitest                                        |
 | `just e2e [..]` | Playwright against :3000, then restore the demo data              |
 
+**Production:** one EC2 instance with the same stack behind Caddy, see [docs/deploy-aws.md](docs/deploy-aws.md).
+
 ## Commands
 
 | Command                       | Description                              |
@@ -78,5 +80,6 @@ server/
   utils/    server utilities (S3, authorization)
 shared/     Zod schemas, types and utilities shared by client and server
 tests/      unit/, server/, nuxt/ (Vitest), e2e/ (Playwright)
-docs/       UML and ERD diagrams (Mermaid)
+docs/       UML and ERD diagrams (Mermaid), deployment guide
+deploy/     production config: Caddyfile, .env template, EC2 user data
 ```
