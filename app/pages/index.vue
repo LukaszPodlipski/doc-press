@@ -19,7 +19,7 @@ useSeoMeta({
 
 const titleSize = computed(() => landingTitleSize(landing.value.title))
 
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
+const { d } = useI18n()
 
 const featured = computed(() => latestArticles.value?.items[0])
 const latest = computed(() => latestArticles.value?.items.slice(1) ?? [])
@@ -147,7 +147,7 @@ function search() {
                 {{ featured.category.name }}
               </NuxtLink>
               <time :datetime="featured.publishedAt">{{
-                dateFormat.format(new Date(featured.publishedAt))
+                d(new Date(featured.publishedAt), 'date')
               }}</time>
             </p>
           </article>

@@ -6,8 +6,7 @@ definePageMeta({ layout: 'panel', roles: ['doctor'] })
 useSeoMeta({ title: 'Moje artykuły', robots: 'noindex, nofollow' })
 
 const toast = useToast()
-const { t } = useI18n()
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
+const { d, t } = useI18n()
 
 const {
   data: articles,
@@ -39,8 +38,8 @@ const visible = computed(() =>
 
 function dateLine(article: Article) {
   return article.publishedAt
-    ? `Opublikowano ${dateFormat.format(new Date(article.publishedAt))}`
-    : `Zmieniono ${dateFormat.format(new Date(article.updatedAt))}`
+    ? `Opublikowano ${d(new Date(article.publishedAt), 'date')}`
+    : `Zmieniono ${d(new Date(article.updatedAt), 'date')}`
 }
 
 function canSubmit(article: Article) {

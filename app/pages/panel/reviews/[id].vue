@@ -10,8 +10,8 @@ const id = useRoute().params.id as string
 const { user } = useUserSession()
 const listPath = computed(() => PANEL_HOME[user.value!.role])
 const toast = useToast()
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
-const formatDate = (value: string) => dateFormat.format(new Date(value))
+const { d } = useI18n()
+const formatDate = (value: string) => d(new Date(value), 'date')
 
 const { data: article, error } = await useFetch(`/api/panel/reviews/${id}`, {
   key: `review-${id}`,

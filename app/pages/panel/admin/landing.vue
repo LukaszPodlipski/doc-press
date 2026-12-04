@@ -27,7 +27,7 @@ const state = reactive({
 })
 const { dirty, snapshot, markSaved } = useUnsavedChanges(() => state)
 
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeStyle: 'short' })
+const { d } = useI18n()
 const saving = ref(false)
 
 async function saveLanding(event: FormSubmitEvent<LandingPageInput>) {
@@ -97,7 +97,7 @@ async function saveLanding(event: FormSubmitEvent<LandingPageInput>) {
             <template v-if="landing?.updatedAt">
               Ostatnia zmiana:
               <time :datetime="landing.updatedAt">
-                {{ dateFormat.format(new Date(landing.updatedAt)) }}</time
+                {{ d(new Date(landing.updatedAt), 'dateTime') }}</time
               >.
             </template>
           </p>

@@ -3,7 +3,7 @@ definePageMeta({ layout: 'panel', roles: ['doctor'] })
 
 const id = useRoute().params.id as string
 const toast = useToast()
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeStyle: 'short' })
+const { d } = useI18n()
 
 const {
   data: article,
@@ -34,7 +34,7 @@ const statusNote = computed(() => {
     default:
       return dirty.value
         ? 'Masz niezapisane zmiany'
-        : `Zapisano ${dateFormat.format(new Date(article.value.updatedAt))}`
+        : `Zapisano ${d(new Date(article.value.updatedAt), 'dateTime')}`
   }
 })
 

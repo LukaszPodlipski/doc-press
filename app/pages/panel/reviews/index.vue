@@ -4,8 +4,8 @@ import type { TabsItem } from '@nuxt/ui'
 definePageMeta({ layout: 'panel', roles: ['reviewer'] })
 useSeoMeta({ title: 'Recenzje', robots: 'noindex, nofollow' })
 
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
-const formatDate = (value: string) => dateFormat.format(new Date(value))
+const { d } = useI18n()
+const formatDate = (value: string) => d(new Date(value), 'date')
 
 const [
   { data: queue, error: queueError, refresh: refreshQueue },

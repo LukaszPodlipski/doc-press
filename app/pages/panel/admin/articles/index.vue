@@ -5,10 +5,9 @@ import type { ArticleStatus } from '#shared/utils/article-workflow'
 definePageMeta({ layout: 'panel', roles: ['admin'] })
 useSeoMeta({ title: 'Artykuły', robots: 'noindex, nofollow' })
 
-const { t } = useI18n()
+const { d, t } = useI18n()
 
 const PAGE_SIZE = 20
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium' })
 
 const {
   data: articles,
@@ -169,7 +168,7 @@ const columns: TableColumn<Article>[] = [
             <ArticleStatusBadge :status="row.original.status" />
           </template>
           <template #updatedAt-cell="{ row }">
-            {{ dateFormat.format(new Date(row.original.updatedAt)) }}
+            {{ d(new Date(row.original.updatedAt), 'shortDate') }}
           </template>
         </UTable>
 

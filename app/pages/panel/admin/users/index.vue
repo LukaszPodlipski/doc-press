@@ -5,7 +5,7 @@ definePageMeta({ layout: 'panel', roles: ['admin'] })
 useSeoMeta({ title: 'Konta', robots: 'noindex, nofollow' })
 
 const PAGE_SIZE = 20
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium' })
+const { d } = useI18n()
 const toast = useToast()
 const { user: me } = useUserSession()
 
@@ -205,7 +205,7 @@ async function setActive(account: Account, isActive: boolean) {
             <UBadge v-else label="Nieaktywne" color="neutral" variant="subtle" />
           </template>
           <template #createdAt-cell="{ row }">
-            {{ dateFormat.format(new Date(row.original.createdAt)) }}
+            {{ d(new Date(row.original.createdAt), 'shortDate') }}
           </template>
           <template #actions-header>
             <span class="sr-only">Akcje</span>

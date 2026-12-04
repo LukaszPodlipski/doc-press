@@ -6,13 +6,16 @@ function polishPlural(count: number) {
   return units >= 2 && units <= 4 && (tens < 12 || tens > 14) ? 1 : 2
 }
 
+// fixed zone, otherwise SSR on a UTC server and hydration in the reader's browser render different days
+const timeZone = 'Europe/Warsaw'
+
 export default defineI18nConfig(() => ({
   pluralRules: { pl: polishPlural },
   datetimeFormats: {
     pl: {
-      date: { dateStyle: 'long' },
-      shortDate: { dateStyle: 'medium' },
-      dateTime: { dateStyle: 'long', timeStyle: 'short' },
+      date: { dateStyle: 'long', timeZone },
+      shortDate: { dateStyle: 'medium', timeZone },
+      dateTime: { dateStyle: 'long', timeStyle: 'short', timeZone },
     },
   },
 }))

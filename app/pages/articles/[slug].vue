@@ -12,7 +12,7 @@ if (error.value || !article.value) {
   })
 }
 
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long' })
+const { d } = useI18n()
 const day = (value: string) => value.slice(0, 10)
 
 const author = computed(() => {
@@ -64,13 +64,13 @@ useSeoMeta({
         <span>
           Opublikowano
           <time :datetime="article.publishedAt">
-            {{ dateFormat.format(new Date(article.publishedAt)) }}
+            {{ d(new Date(article.publishedAt), 'date') }}
           </time>
         </span>
         <span v-if="updated">
           · zaktualizowano
           <time :datetime="article.updatedAt">
-            {{ dateFormat.format(new Date(article.updatedAt)) }}
+            {{ d(new Date(article.updatedAt), 'date') }}
           </time>
         </span>
       </p>
