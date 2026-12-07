@@ -8,7 +8,7 @@ Internet → Elastic IP (80/443) → Caddy → app:3000 → postgres, rustfs
 
 | Piece   | Choice                                                        |
 | ------- | ------------------------------------------------------------- |
-| Region  | `eu-north-1` (Frankfurt)                                      |
+| Region  | `eu-north-1` (Stockholm)                                      |
 | Server  | EC2 `t3.small` (2 vCPU, 2 GB RAM), Ubuntu Server 24.04 LTS    |
 | Disk    | 20 GiB gp3                                                    |
 | Address | Elastic IP + `sslip.io` hostname, no domain to buy            |
@@ -34,7 +34,7 @@ IAM → Roles → **Create role**:
 
 ## 3. Instance
 
-Switch the region to **Europe (Frankfurt)**, then EC2 → **Launch instance**:
+Switch the region to **Europe (Stockholm)**, then EC2 → **Launch instance**:
 
 - Name: `doc-press`.
 - AMI: **Ubuntu Server 24.04 LTS**, 64-bit (x86).
