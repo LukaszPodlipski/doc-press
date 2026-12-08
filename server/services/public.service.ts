@@ -166,6 +166,24 @@ export async function listPublicCategories() {
   return rows.sort((a, b) => collator.compare(a.name, b.name))
 }
 
+export async function listSitemapEntries() {
+  const db = useDb()
+  const [publishedArticles, doctors, categories] = await Promise.all([
+    db
+      .select({ slug: articles.slug, updatedAt: articles.updatedAt })
+      .from(articles)
+      .where(published)
+      .orderBy(desc(articles.publishedAt)),
+    db.select({ id: doctorProfiles.id }).from(doctorProfiles),
+    listPublicCategories(),
+  ])
+  return {
+    articles: publishedArticles,
+    doctors: doctors.map(({ id }) => id),
+    categories: categories.map(({ slug }) => slug),
+  }
+}
+
 async function publishedCounts() {
   const rows = await useDb()
     .select({ doctorId: articles.doctorId, articleCount: count() })

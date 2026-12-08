@@ -1,4 +1,8 @@
 {$SITE_ADDRESS} {
 	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-X-Powered-By
+	}
 	reverse_proxy app:3000
 }

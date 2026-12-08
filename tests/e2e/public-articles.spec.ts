@@ -41,6 +41,22 @@ test('the article page arrives fully rendered from the server', async ({ request
   expect(html).toMatch(/<div class="article-body[^"]*"[^>]*><p>/)
 })
 
+test('an article page names its canonical address without tracking parameters', async ({
+  request,
+}) => {
+  const list = await (await request.get('/api/articles?limit=1')).json()
+  const [article] = list.items
+
+  const html = await (await request.get(`/articles/${article.slug}?utm_source=test`)).text()
+
+  expect(html).toMatch(
+    new RegExp(`<link rel="canonical" href="https?://[^"]+/articles/${article.slug}">`),
+  )
+  expect(html).toMatch(
+    new RegExp(`<meta property="og:url" content="https?://[^"]+/articles/${article.slug}">`),
+  )
+})
+
 test('a draft is not reachable by its address', async ({ page }) => {
   const { title } = await createArticle('draft')
 

@@ -378,6 +378,47 @@ describe('search', () => {
   })
 })
 
+describe('search engines', () => {
+  it('robots.txt keeps crawlers out of the panel and points to the sitemap', async () => {
+    const response = await get('/robots.txt')
+    const text = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(text).toContain('Disallow: /panel')
+    expect(text).toMatch(/^Sitemap: https?:\/\/\S+\/sitemap\.xml$/m)
+  })
+
+  it('the sitemap lists published articles and doctors, drafts stay out', async () => {
+    const published = await publish(
+      cookies.doctor,
+      `Artykuł do mapy strony ${crypto.randomUUID().slice(0, 8)}`,
+    )
+    const draft = await writeArticle(
+      cookies.doctor,
+      `Szkic poza mapą strony ${crypto.randomUUID().slice(0, 8)}`,
+    )
+    const [doctor] = await json<{ id: string }[]>('/api/doctors')
+
+    const response = await get('/sitemap.xml')
+    const xml = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toContain('application/xml')
+    expect(xml).toContain(`/articles/${published.slug}</loc>`)
+    expect(xml).toContain(`/doctors/${doctor!.id}</loc>`)
+    expect(xml).not.toContain(`/articles/${draft.slug}</loc>`)
+  })
+
+  it('responses carry security headers', async () => {
+    const response = await get('/api/health')
+
+    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(response.headers.get('x-frame-options')).toBe('DENY')
+    expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+  })
+})
+
 // other test files publish as the demo doctors, so counts for anyone else stay put
 async function quietDoctorWith(minimum: number) {
   const demoNames = Object.values(demoAccounts).map(
