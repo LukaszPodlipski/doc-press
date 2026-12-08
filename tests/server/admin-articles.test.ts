@@ -194,6 +194,57 @@ describe('editing', () => {
   })
 })
 
+describe('deleting', () => {
+  it.each(['draft', 'in_review', 'rejected', 'published'] as const)(
+    'the admin deletes an article in %s',
+    async (status) => {
+      const article = await articleIn(status)
+
+      const response = await api('admin', 'DELETE', `/${article.id}`)
+
+      expect(response.status).toBe(204)
+      expect(await db.query.articles.findFirst({ where: eq(schema.articles.id, article.id) })).toBe(
+        undefined,
+      )
+    },
+  )
+
+  it('deleting an article removes its review history and tag links, other history stays', async () => {
+    const article = await articleIn('published')
+    const other = await articleIn('rejected')
+    const reviewer = await db.query.users.findFirst({
+      where: eq(schema.users.email, demoAccounts.reviewer.email),
+    })
+    await db.insert(schema.reviews).values([
+      { articleId: article.id, reviewerId: reviewer!.id, decision: 'approved' },
+      { articleId: other.id, reviewerId: reviewer!.id, decision: 'rejected', comment: 'Popraw.' },
+    ])
+
+    expect((await api('admin', 'DELETE', `/${article.id}`)).status).toBe(204)
+
+    expect(await db.$count(schema.reviews, eq(schema.reviews.articleId, article.id))).toBe(0)
+    expect(
+      await db.$count(schema.articleTagLinks, eq(schema.articleTagLinks.articleId, article.id)),
+    ).toBe(0)
+    expect(await db.$count(schema.reviews, eq(schema.reviews.articleId, other.id))).toBe(1)
+  })
+
+  it('a deleted published article is gone from the public site', async () => {
+    const article = await articleIn('published')
+
+    await api('admin', 'DELETE', `/${article.id}`)
+
+    expect((await request(null, 'GET', `/api/articles/${article.slug}`)).status).toBe(404)
+  })
+
+  it.each([crypto.randomUUID(), 'not-a-uuid'])(
+    'deleting an unknown id %s gives 404',
+    async (id) => {
+      expect((await api('admin', 'DELETE', `/${id}`)).status).toBe(404)
+    },
+  )
+})
+
 describe('access', () => {
   it.each(['doctor', 'reviewer'] as const)(
     '%s cannot use the admin article endpoints',
@@ -205,6 +256,7 @@ describe('access', () => {
       expect((await api(account, 'PUT', `/${article.id}`, input('Przejęty tytuł'))).status).toBe(
         403,
       )
+      expect((await api(account, 'DELETE', `/${article.id}`)).status).toBe(403)
       expect((await stored(article.id)).title).toBe(article.title)
     },
   )
@@ -215,5 +267,7 @@ describe('access', () => {
     expect((await api(null, 'GET', '')).status).toBe(401)
     expect((await api(null, 'GET', `/${article.id}`)).status).toBe(401)
     expect((await api(null, 'PUT', `/${article.id}`, input('Bez sesji'))).status).toBe(401)
+    expect((await api(null, 'DELETE', `/${article.id}`)).status).toBe(401)
+    expect(await stored(article.id)).toBeDefined()
   })
 })

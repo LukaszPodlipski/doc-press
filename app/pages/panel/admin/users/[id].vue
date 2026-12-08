@@ -12,6 +12,7 @@ definePageMeta({ layout: 'panel', roles: ['admin'] })
 const id = useRoute().params.id as string
 const toast = useToast()
 const form = useTemplateRef('form')
+const { user: me } = useUserSession()
 
 const [{ data: profile, error }, { data: specializations }] = await Promise.all([
   useFetch(`/api/panel/admin/users/${id}/profile`, { key: `admin-doctor-profile-${id}` }),
@@ -86,6 +87,57 @@ async function saveProfile(event: FormSubmitEvent<AccountNameInput | DoctorProfi
     saving.value = false
   }
 }
+
+const isOwn = computed(() => me.value?.id === id)
+const deactivateOpen = ref(false)
+const deleteOpen = ref(false)
+const changingStatus = ref(false)
+
+async function setActive(isActive: boolean) {
+  changingStatus.value = true
+  try {
+    const updated = await $fetch(`/api/panel/admin/users/${id}`, {
+      method: 'PATCH',
+      body: { isActive },
+    })
+    profile.value = { ...profile.value!, isActive: updated.isActive }
+    toast.add({
+      title: isActive ? 'Aktywowano konto' : 'Dezaktywowano konto',
+      description: fullName.value,
+      icon: 'i-lucide-check',
+    })
+    deactivateOpen.value = false
+  } catch {
+    toast.add({
+      title: 'Nie udało się zmienić statusu konta',
+      description: 'Spróbuj ponownie za chwilę.',
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    changingStatus.value = false
+  }
+}
+
+async function deleteAccount() {
+  changingStatus.value = true
+  try {
+    await $fetch(`/api/panel/admin/users/${id}`, { method: 'DELETE' })
+    markSaved()
+    toast.add({ title: 'Usunięto konto', description: fullName.value, icon: 'i-lucide-check' })
+    deleteOpen.value = false
+    await navigateTo('/panel/admin/users')
+  } catch {
+    toast.add({
+      title: 'Nie udało się usunąć konta',
+      description: 'Spróbuj ponownie za chwilę.',
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    changingStatus.value = false
+  }
+}
 </script>
 
 <template>
@@ -112,6 +164,38 @@ async function saveProfile(event: FormSubmitEvent<AccountNameInput | DoctorProfi
             variant="ghost"
             class="hidden sm:inline-flex"
           />
+          <template v-if="!isOwn">
+            <UButton
+              v-if="profile?.isActive"
+              icon="i-lucide-user-x"
+              color="neutral"
+              variant="outline"
+              aria-label="Dezaktywuj"
+              @click="deactivateOpen = true"
+            >
+              <span class="max-sm:sr-only">Dezaktywuj</span>
+            </UButton>
+            <UButton
+              v-else
+              icon="i-lucide-user-check"
+              color="neutral"
+              variant="outline"
+              aria-label="Aktywuj"
+              :loading="changingStatus"
+              @click="setActive(true)"
+            >
+              <span class="max-sm:sr-only">Aktywuj</span>
+            </UButton>
+            <UButton
+              icon="i-lucide-trash-2"
+              color="error"
+              variant="outline"
+              aria-label="Usuń"
+              @click="deleteOpen = true"
+            >
+              <span class="max-sm:sr-only">Usuń</span>
+            </UButton>
+          </template>
           <UButton
             label="Zapisz"
             icon="i-lucide-check"
@@ -141,8 +225,12 @@ async function saveProfile(event: FormSubmitEvent<AccountNameInput | DoctorProfi
             <h2 class="font-serif text-xl font-semibold text-highlighted">
               {{ doctor ? 'Profil lekarza' : 'Dane konta' }}
             </h2>
-            <p class="mt-1 text-sm text-muted">
-              <span class="break-all">{{ profile.email }}</span> · {{ $t(`role.${profile.role}`) }}
+            <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+              <span class="break-all">{{ profile.email }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ $t(`role.${profile.role}`) }}</span>
+              <span aria-hidden="true">·</span>
+              <AccountStatusBadge :active="profile.isActive" />
             </p>
           </div>
           <div class="grid gap-5 sm:grid-cols-2">
@@ -185,6 +273,57 @@ async function saveProfile(event: FormSubmitEvent<AccountNameInput | DoctorProfi
           </template>
         </UForm>
       </div>
+
+      <UModal
+        v-model:open="deactivateOpen"
+        title="Dezaktywować konto?"
+        :description="`${fullName} utraci dostęp do panelu.`"
+        :dismissible="!changingStatus"
+      >
+        <template #footer="{ close }">
+          <div class="flex w-full flex-wrap justify-end gap-2">
+            <UButton
+              label="Anuluj"
+              color="neutral"
+              variant="ghost"
+              :disabled="changingStatus"
+              @click="close"
+            />
+            <UButton
+              label="Dezaktywuj konto"
+              color="error"
+              :loading="changingStatus"
+              @click="setActive(false)"
+            />
+          </div>
+        </template>
+      </UModal>
+
+      <UModal
+        v-model:open="deleteOpen"
+        title="Usunąć konto na stałe?"
+        :description="accountDeleteWarning(fullName, profile!.role)"
+        :dismissible="!changingStatus"
+      >
+        <template #footer="{ close }">
+          <div class="flex w-full flex-wrap justify-end gap-2">
+            <UButton
+              label="Anuluj"
+              color="neutral"
+              variant="ghost"
+              :disabled="changingStatus"
+              @click="close"
+            />
+            <UButton
+              label="Usuń konto"
+              icon="i-lucide-trash-2"
+              color="error"
+              :loading="changingStatus"
+              @click="deleteAccount"
+            />
+          </div>
+        </template>
+      </UModal>
     </template>
   </UDashboardPanel>
 </template>

@@ -1,13 +1,16 @@
 import type { User } from '#auth-utils'
-import { desc, eq, inArray, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm'
 import type { CreateUserInput } from '../../shared/schemas/user'
 import { useDb, type Tx } from '../db'
 import {
+  articles,
   doctorProfileSpecializations,
   doctorProfiles,
   doctorSpecializations,
+  reviews,
   users,
 } from '../db/schema'
+import { deleteMedia } from './media.service'
 
 const collator = new Intl.Collator('pl')
 
@@ -22,7 +25,7 @@ function queryUsers(where?: SQL) {
         },
       },
     },
-    where,
+    where: and(isNull(users.deletedAt), where),
     orderBy: desc(users.createdAt),
   })
 }
@@ -41,7 +44,8 @@ export async function listUsers() {
 
 async function findUser(id: string) {
   const [user] = await queryUsers(eq(users.id, id))
-  return toListItem(user!)
+  if (!user) throw createError({ statusCode: 404, statusMessage: 'User not found' })
+  return toListItem(user)
 }
 
 export async function listSpecializations() {
@@ -130,10 +134,59 @@ export async function setUserActive(actor: User, id: string, isActive: boolean) 
   const [updated] = await useDb()
     .update(users)
     .set({ isActive })
-    .where(eq(users.id, id))
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
     .returning({ id: users.id })
   if (!updated) {
     throw createError({ statusCode: 404, statusMessage: 'User not found' })
   }
   return findUser(id)
+}
+
+async function deleteDoctorContent(tx: Tx, userId: string) {
+  const profile = await tx.query.doctorProfiles.findFirst({
+    columns: { id: true },
+    where: eq(doctorProfiles.userId, userId),
+  })
+  if (!profile) return
+
+  const own = tx.select({ id: articles.id }).from(articles).where(eq(articles.doctorId, profile.id))
+  await tx.delete(reviews).where(inArray(reviews.articleId, own))
+  await tx.delete(articles).where(eq(articles.doctorId, profile.id))
+  await tx.delete(doctorProfiles).where(eq(doctorProfiles.id, profile.id))
+}
+
+export async function deleteUser(actor: User, id: string) {
+  if (id === actor.id) {
+    throw createError({ statusCode: 409, statusMessage: 'Cannot delete your own account' })
+  }
+  const passwordHash = await hashPassword(crypto.randomUUID())
+
+  const avatarUrl = await useDb().transaction(async (tx) => {
+    const [user] = await tx
+      .select({ avatarUrl: users.avatarUrl })
+      .from(users)
+      .where(and(eq(users.id, id), isNull(users.deletedAt)))
+      .for('update')
+    if (!user) throw createError({ statusCode: 404, statusMessage: 'User not found' })
+
+    await deleteDoctorContent(tx, id)
+    if (await tx.$count(reviews, eq(reviews.reviewerId, id))) {
+      await tx
+        .update(users)
+        .set({
+          email: `deleted-${id}@deleted.invalid`,
+          passwordHash,
+          firstName: 'Usunięte',
+          lastName: 'konto',
+          avatarUrl: null,
+          isActive: false,
+          deletedAt: new Date(),
+        })
+        .where(eq(users.id, id))
+    } else {
+      await tx.delete(users).where(eq(users.id, id))
+    }
+    return user.avatarUrl
+  })
+  await deleteMedia(avatarUrl)
 }

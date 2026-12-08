@@ -16,6 +16,8 @@ const { db, close } = connectDb()
 const cookies = {} as Record<DemoAccount, string>
 let specializationIds: string[]
 const createdEmails: string[] = []
+const createdArticles: string[] = []
+const anonymized: string[] = []
 
 beforeAll(async () => {
   for (const account of ['admin', 'doctor', 'reviewer'] as const) {
@@ -27,6 +29,13 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  if (createdArticles.length) {
+    await db.delete(schema.reviews).where(inArray(schema.reviews.articleId, createdArticles))
+    await db.delete(schema.articles).where(inArray(schema.articles.id, createdArticles))
+  }
+  if (anonymized.length) {
+    await db.delete(schema.users).where(inArray(schema.users.id, anonymized))
+  }
   if (createdEmails.length) {
     const created = await db.query.users.findMany({
       columns: { id: true },
@@ -269,9 +278,137 @@ describe('deactivating accounts', () => {
   })
 })
 
+async function articleOf(doctorProfileId: string, status: 'published' | 'rejected') {
+  const category = await db.query.articleCategories.findFirst({ columns: { id: true } })
+  const [article] = await db
+    .insert(schema.articles)
+    .values({
+      doctorId: doctorProfileId,
+      categoryId: category!.id,
+      title: 'Nadciśnienie u młodych dorosłych',
+      slug: `nadcisnienie-${crypto.randomUUID()}`,
+      content: { type: 'doc', content: [] },
+      status,
+      publishedAt: status === 'published' ? new Date() : null,
+    })
+    .returning()
+  createdArticles.push(article!.id)
+  return article!
+}
+
+async function review(articleId: string, reviewerId: string) {
+  await db.insert(schema.reviews).values({ articleId, reviewerId, decision: 'approved' })
+}
+
+async function storedUser(id: string) {
+  return db.query.users.findFirst({ where: eq(schema.users.id, id) })
+}
+
+describe('deleting accounts', () => {
+  it('a deleted doctor disappears with their articles, review history and profile', async () => {
+    const input = doctorInput()
+    const doctor = await create(input)
+    const session = await login(input.email, input.password)
+    const published = await articleOf(doctor.doctorProfile.id, 'published')
+    const rejected = await articleOf(doctor.doctorProfile.id, 'rejected')
+    const reviewer = await db.query.users.findFirst({
+      where: eq(schema.users.email, demoAccounts.reviewer.email),
+    })
+    await review(published.id, reviewer!.id)
+
+    const response = await api('admin', 'DELETE', `/users/${doctor.id}`)
+
+    expect(response.status).toBe(204)
+    expect(await storedUser(doctor.id)).toBeUndefined()
+    expect(
+      await db.$count(schema.articles, inArray(schema.articles.id, [published.id, rejected.id])),
+    ).toBe(0)
+    expect(await db.$count(schema.reviews, eq(schema.reviews.articleId, published.id))).toBe(0)
+    expect((await request(null, 'GET', `/api/articles/${published.slug}`)).status).toBe(404)
+    expect(await loginStatus(input.email)).toBe(401)
+    expect((await request(session, 'GET', '/api/panel/articles')).status).toBe(401)
+  })
+
+  it("a deleted doctor's email and PWZ number can be used for a new account", async () => {
+    const input = doctorInput()
+    const doctor = await create(input)
+
+    await api('admin', 'DELETE', `/users/${doctor.id}`)
+
+    expect((await api('admin', 'POST', '/users', input)).status).toBe(201)
+  })
+
+  it('a reviewer with review history is anonymized and the history keeps its author', async () => {
+    const input = reviewerInput()
+    const reviewer = await create(input)
+    const session = await login(input.email, input.password)
+    const author = await create(doctorInput())
+    const article = await articleOf(author.doctorProfile.id, 'published')
+    await review(article.id, reviewer.id)
+
+    const response = await api('admin', 'DELETE', `/users/${reviewer.id}`)
+
+    expect(response.status).toBe(204)
+    anonymized.push(reviewer.id)
+    const stored = await storedUser(reviewer.id)
+    expect(stored).toMatchObject({
+      email: `deleted-${reviewer.id}@deleted.invalid`,
+      firstName: 'Usunięte',
+      lastName: 'konto',
+      avatarUrl: null,
+      isActive: false,
+      deletedAt: expect.any(Date),
+    })
+    expect(await db.$count(schema.reviews, eq(schema.reviews.reviewerId, reviewer.id))).toBe(1)
+    expect(await loginStatus(input.email)).toBe(401)
+    expect((await request(session, 'GET', '/api/panel/reviews')).status).toBe(401)
+  })
+
+  it('an anonymized account is hidden from the admin and cannot be brought back', async () => {
+    const reviewer = await create(reviewerInput())
+    const author = await create(doctorInput())
+    await review((await articleOf(author.doctorProfile.id, 'published')).id, reviewer.id)
+    await api('admin', 'DELETE', `/users/${reviewer.id}`)
+    anonymized.push(reviewer.id)
+
+    const list: { id: string }[] = await (await api('admin', 'GET', '/users')).json()
+
+    expect(list.find(({ id }) => id === reviewer.id)).toBeUndefined()
+    expect((await api('admin', 'PATCH', `/users/${reviewer.id}`, { isActive: true })).status).toBe(
+      404,
+    )
+    expect((await api('admin', 'GET', `/users/${reviewer.id}/profile`)).status).toBe(404)
+    expect((await api('admin', 'DELETE', `/users/${reviewer.id}`)).status).toBe(404)
+  })
+
+  it('a reviewer without review history is removed completely', async () => {
+    const reviewer = await create(reviewerInput())
+
+    expect((await api('admin', 'DELETE', `/users/${reviewer.id}`)).status).toBe(204)
+
+    expect(await storedUser(reviewer.id)).toBeUndefined()
+  })
+
+  it('the admin cannot delete their own account', async () => {
+    const admin = await db.query.users.findFirst({
+      where: eq(schema.users.email, demoAccounts.admin.email),
+    })
+
+    expect((await api('admin', 'DELETE', `/users/${admin!.id}`)).status).toBe(409)
+    expect(await storedUser(admin!.id)).toMatchObject({ deletedAt: null, isActive: true })
+  })
+
+  it.each([crypto.randomUUID(), 'not-a-uuid'])(
+    'deleting an unknown id %s gives 404',
+    async (id) => {
+      expect((await api('admin', 'DELETE', `/users/${id}`)).status).toBe(404)
+    },
+  )
+})
+
 describe('access', () => {
   it.each(['doctor', 'reviewer'] as const)(
-    '%s cannot list, create or deactivate accounts',
+    '%s cannot list, create, deactivate or delete accounts',
     async (account) => {
       const target = await db.query.users.findFirst({
         where: eq(schema.users.email, demoAccounts.otherDoctor.email),
@@ -283,6 +420,7 @@ describe('access', () => {
       expect(
         (await api(account, 'PATCH', `/users/${target!.id}`, { isActive: false })).status,
       ).toBe(403)
+      expect((await api(account, 'DELETE', `/users/${target!.id}`)).status).toBe(403)
       expect(await loginStatus(demoAccounts.otherDoctor.email, DEMO_PASSWORD)).toBe(200)
     },
   )
@@ -294,5 +432,6 @@ describe('access', () => {
     expect(
       (await api(null, 'PATCH', `/users/${crypto.randomUUID()}`, { isActive: false })).status,
     ).toBe(401)
+    expect((await api(null, 'DELETE', `/users/${crypto.randomUUID()}`)).status).toBe(401)
   })
 })

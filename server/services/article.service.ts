@@ -223,3 +223,11 @@ export async function deleteDraft(actor: User, id: string) {
     await tx.delete(articles).where(eq(articles.id, id))
   })
 }
+
+export async function deleteAnyArticle(id: string) {
+  await useDb().transaction(async (tx) => {
+    await lockArticle(tx, id)
+    await tx.delete(reviews).where(eq(reviews.articleId, id))
+    await tx.delete(articles).where(eq(articles.id, id))
+  })
+}

@@ -56,6 +56,61 @@ test.describe('admin', () => {
     await expect(row(page, title)).toContainText('Opublikowany')
   })
 
+  test('the row menu of a published article opens its public page and deletes it', async ({
+    page,
+  }) => {
+    const { title } = await createArticle('published')
+
+    await gotoHydrated(page, '/panel/admin/articles')
+    await page.getByLabel('Szukaj po tytule').fill(title)
+    await row(page, title)
+      .getByRole('button', { name: `Akcje: ${title}` })
+      .click()
+    const [publicPage] = await Promise.all([
+      page.context().waitForEvent('page'),
+      page.getByRole('menuitem', { name: 'Widok publiczny' }).click(),
+    ])
+    await expect(publicPage.getByRole('heading', { level: 1 })).toHaveText(title)
+    await publicPage.close()
+
+    await row(page, title)
+      .getByRole('button', { name: `Akcje: ${title}` })
+      .click()
+    await page.getByRole('menuitem', { name: 'Usuń' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Zniknie też ze strony publicznej.')
+    await page.getByRole('dialog').getByRole('button', { name: 'Usuń artykuł' }).click()
+
+    await expect(page.getByText('Usunięto artykuł', { exact: true })).toBeVisible()
+    await expect(row(page, title)).toHaveCount(0)
+  })
+
+  test('a draft has no public view and is deleted from its page', async ({ page }) => {
+    const { id, title } = await createArticle('draft')
+
+    await gotoHydrated(page, `/panel/admin/articles/${id}`)
+    await expect(page.getByRole('link', { name: 'Widok publiczny' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Usuń', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Usuń artykuł' }).click()
+
+    await page.waitForURL('/panel/admin/articles')
+    await page.getByLabel('Szukaj po tytule').fill(title)
+    await expect(row(page, title)).toHaveCount(0)
+  })
+
+  test('the row menu of an article in review leads to its review', async ({ page }) => {
+    const { id, title } = await createArticle('in_review')
+
+    await gotoHydrated(page, '/panel/admin/articles')
+    await page.getByLabel('Szukaj po tytule').fill(title)
+    await row(page, title)
+      .getByRole('button', { name: `Akcje: ${title}` })
+      .click()
+    await page.getByRole('menuitem', { name: 'Recenzuj' }).click()
+
+    await page.waitForURL(`/panel/reviews/${id}`)
+    await expect(page.getByRole('button', { name: 'Zatwierdź', exact: true })).toBeVisible()
+  })
+
   test('the admin opening the review queue lands on the article list', async ({ page }) => {
     await page.goto('/panel/reviews')
 

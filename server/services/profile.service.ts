@@ -1,5 +1,5 @@
 import type { User } from '#auth-utils'
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import type {
   AccountNameInput,
   DoctorProfileUpdateInput,
@@ -21,6 +21,7 @@ export async function getUserProfile(userId: string) {
       email: true,
       role: true,
       avatarUrl: true,
+      isActive: true,
     },
     with: {
       doctorProfile: {
@@ -30,7 +31,7 @@ export async function getUserProfile(userId: string) {
         },
       },
     },
-    where: eq(users.id, userId),
+    where: and(eq(users.id, userId), isNull(users.deletedAt)),
   })
   if (!row) throw createError({ statusCode: 404, statusMessage: 'User not found' })
 
@@ -78,7 +79,7 @@ async function setAvatar(userId: string, avatarUrl: string | null) {
   const previous = await useDb().transaction(async (tx) => {
     const user = await tx.query.users.findFirst({
       columns: { avatarUrl: true },
-      where: eq(users.id, userId),
+      where: and(eq(users.id, userId), isNull(users.deletedAt)),
     })
     if (!user) throw createError({ statusCode: 404, statusMessage: 'User not found' })
     await tx.update(users).set({ avatarUrl }).where(eq(users.id, userId))

@@ -72,6 +72,39 @@ async function saveArticle() {
     saving.value = false
   }
 }
+
+const deleteOpen = ref(false)
+const deleting = ref(false)
+
+const deleteDescription = computed(() =>
+  article.value
+    ? articleDeleteWarning({ ...article.value, reviewed: article.value.reviews.length > 0 })
+    : '',
+)
+
+async function deleteArticle() {
+  deleting.value = true
+  try {
+    await $fetch(`/api/panel/admin/articles/${id}`, { method: 'DELETE' })
+    markSaved()
+    toast.add({
+      title: 'Usunięto artykuł',
+      description: article.value?.title,
+      icon: 'i-lucide-check',
+    })
+    await navigateTo('/panel/admin/articles')
+  } catch {
+    toast.add({
+      title: 'Nie udało się usunąć artykułu',
+      description: 'Spróbuj ponownie za chwilę.',
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    deleting.value = false
+    deleteOpen.value = false
+  }
+}
 </script>
 
 <template>
@@ -100,6 +133,26 @@ async function saveArticle() {
             aria-label="Recenzuj"
           >
             <span class="max-sm:sr-only">Recenzuj</span>
+          </UButton>
+          <UButton
+            v-if="article.status === 'published'"
+            :to="`/articles/${article.slug}`"
+            target="_blank"
+            icon="i-lucide-external-link"
+            color="neutral"
+            variant="outline"
+            aria-label="Widok publiczny"
+          >
+            <span class="max-sm:sr-only">Widok publiczny</span>
+          </UButton>
+          <UButton
+            icon="i-lucide-trash-2"
+            color="error"
+            variant="outline"
+            aria-label="Usuń"
+            @click="deleteOpen = true"
+          >
+            <span class="max-sm:sr-only">Usuń</span>
           </UButton>
           <UButton label="Zapisz" icon="i-lucide-save" :loading="saving" @click="saveArticle" />
         </template>
@@ -148,6 +201,32 @@ async function saveArticle() {
           <p class="mt-1 whitespace-pre-line text-toned">{{ rejection.comment }}</p>
         </div>
       </ArticleForm>
+
+      <UModal
+        v-model:open="deleteOpen"
+        title="Usunąć artykuł?"
+        :description="deleteDescription"
+        :dismissible="!deleting"
+      >
+        <template #footer="{ close }">
+          <div class="flex w-full flex-wrap justify-end gap-2">
+            <UButton
+              label="Anuluj"
+              color="neutral"
+              variant="ghost"
+              :disabled="deleting"
+              @click="close"
+            />
+            <UButton
+              label="Usuń artykuł"
+              icon="i-lucide-trash-2"
+              color="error"
+              :loading="deleting"
+              @click="deleteArticle"
+            />
+          </div>
+        </template>
+      </UModal>
     </template>
   </UDashboardPanel>
 </template>

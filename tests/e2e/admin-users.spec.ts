@@ -118,8 +118,9 @@ test.describe('admin', () => {
     await gotoHydrated(page, '/panel/admin/users')
     await page.getByRole('textbox', { name: 'Szukaj po nazwisku lub e-mailu' }).fill(doctor.email)
     await accountRow(page, doctor.email)
-      .getByRole('button', { name: /^Dezaktywuj/ })
+      .getByRole('button', { name: /^Akcje konta/ })
       .click()
+    await page.getByRole('menuitem', { name: 'Dezaktywuj' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Dezaktywuj konto' }).click()
 
     await expect(page.getByText('Dezaktywowano konto', { exact: true })).toBeVisible()
@@ -131,6 +132,66 @@ test.describe('admin', () => {
     await fillLoginForm(doctorPage, doctor.email, PASSWORD)
     await expect(doctorPage.getByRole('alert')).toContainText('To konto jest nieaktywne.')
     await context.close()
+  })
+
+  test('a deleted doctor disappears from the list and can no longer log in', async ({
+    page,
+    browser,
+  }) => {
+    const doctor = await createDoctorAccount()
+
+    await gotoHydrated(page, '/panel/admin/users')
+    await page.getByRole('textbox', { name: 'Szukaj po nazwisku lub e-mailu' }).fill(doctor.email)
+    await accountRow(page, doctor.email)
+      .getByRole('button', { name: /^Akcje konta/ })
+      .click()
+    await page.getByRole('menuitem', { name: 'Usuń' }).click()
+    await expect(page.getByRole('dialog')).toContainText('wszystkie artykuły tego lekarza')
+    await page.getByRole('dialog').getByRole('button', { name: 'Usuń konto' }).click()
+
+    await expect(page.getByText('Usunięto konto', { exact: true })).toBeVisible()
+    await expect(accountRow(page, doctor.email)).toHaveCount(0)
+
+    const context = await browser.newContext({ storageState: LOGGED_OUT })
+    const doctorPage = await context.newPage()
+    await gotoHydrated(doctorPage, '/login')
+    await fillLoginForm(doctorPage, doctor.email, PASSWORD)
+    await expect(doctorPage.getByRole('alert')).toBeVisible()
+    await expect(doctorPage).toHaveURL('/login')
+    await context.close()
+  })
+
+  test('the admin deactivates and activates an account from its page', async ({ page }) => {
+    const doctor = await createDoctorAccount()
+
+    await gotoHydrated(page, '/panel/admin/users')
+    await page.getByRole('textbox', { name: 'Szukaj po nazwisku lub e-mailu' }).fill(doctor.email)
+    await accountRow(page, doctor.email).getByRole('link').click()
+    const details = page.locator('form').filter({ hasText: 'Profil lekarza' })
+    await expect(details.getByText('Aktywne', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Dezaktywuj' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Dezaktywuj konto' }).click()
+    await expect(details.getByText('Nieaktywne', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Aktywuj' }).click()
+    await expect(details.getByText('Aktywne', { exact: true })).toBeVisible()
+  })
+
+  test('the admin deletes an account from its page', async ({ page }) => {
+    const doctor = await createDoctorAccount()
+
+    await gotoHydrated(page, '/panel/admin/users')
+    await page.getByRole('textbox', { name: 'Szukaj po nazwisku lub e-mailu' }).fill(doctor.email)
+    await accountRow(page, doctor.email).getByRole('link').click()
+    await page.getByRole('button', { name: 'Usuń', exact: true }).click()
+    await expect(page.getByRole('dialog')).toContainText('wszystkie artykuły tego lekarza')
+    await page.getByRole('dialog').getByRole('button', { name: 'Usuń konto' }).click()
+
+    await page.waitForURL('/panel/admin/users')
+    await expect(page.getByText('Usunięto konto', { exact: true })).toBeVisible()
+    await page.getByRole('textbox', { name: 'Szukaj po nazwisku lub e-mailu' }).fill(doctor.email)
+    await expect(accountRow(page, doctor.email)).toHaveCount(0)
   })
 
   test('the admin cannot deactivate their own account', async ({ page }) => {

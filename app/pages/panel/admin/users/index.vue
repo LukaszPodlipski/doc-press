@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TableColumn, TabsItem } from '@nuxt/ui'
+import type { DropdownMenuItem, TableColumn, TabsItem } from '@nuxt/ui'
 
 definePageMeta({ layout: 'panel', roles: ['admin'] })
 useSeoMeta({ title: 'Konta', robots: 'noindex, nofollow' })
@@ -91,12 +91,12 @@ const columns: TableColumn<Account>[] = [
   { id: 'actions', meta: { class: { td: 'text-right' } } },
 ]
 
-const confirming = ref<Account>()
+const pending = ref<{ action: 'deactivate' | 'delete'; account: Account }>()
 const confirmOpen = ref(false)
 const changing = ref<string>()
 
-function askDeactivate(account: Account) {
-  confirming.value = account
+function ask(action: 'deactivate' | 'delete', account: Account) {
+  pending.value = { action, account }
   confirmOpen.value = true
 }
 
@@ -122,6 +122,75 @@ async function setActive(account: Account, isActive: boolean) {
     changing.value = undefined
   }
 }
+
+async function deleteAccount(account: Account) {
+  changing.value = account.id
+  try {
+    await $fetch(`/api/panel/admin/users/${account.id}`, { method: 'DELETE' })
+    toast.add({
+      title: 'Usunięto konto',
+      description: accountName(account),
+      icon: 'i-lucide-check',
+    })
+    confirmOpen.value = false
+    await refresh()
+  } catch {
+    toast.add({
+      title: 'Nie udało się usunąć konta',
+      description: 'Spróbuj ponownie za chwilę.',
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    changing.value = undefined
+  }
+}
+
+function rowActions(account: Account): DropdownMenuItem[][] {
+  return [
+    [
+      account.isActive
+        ? {
+            label: 'Dezaktywuj',
+            icon: 'i-lucide-user-x',
+            onSelect: () => ask('deactivate', account),
+          }
+        : {
+            label: 'Aktywuj',
+            icon: 'i-lucide-user-check',
+            onSelect: () => setActive(account, true),
+          },
+    ],
+    [
+      {
+        label: 'Usuń',
+        icon: 'i-lucide-trash-2',
+        color: 'error',
+        onSelect: () => ask('delete', account),
+      },
+    ],
+  ]
+}
+
+const confirmation = computed(() => {
+  if (!pending.value) return undefined
+  const { action, account } = pending.value
+  const name = accountName(account)
+  if (action === 'deactivate') {
+    return {
+      title: 'Dezaktywować konto?',
+      description: `${name} utraci dostęp do panelu.`,
+      button: { label: 'Dezaktywuj konto' },
+      run: () => setActive(account, false),
+    }
+  }
+  return {
+    title: 'Usunąć konto na stałe?',
+    description: accountDeleteWarning(name, account.role),
+    button: { label: 'Usuń konto', icon: 'i-lucide-trash-2' },
+    run: () => deleteAccount(account),
+  }
+})
 </script>
 
 <template>
@@ -186,7 +255,7 @@ async function setActive(account: Account, isActive: boolean) {
                 <p class="break-all text-muted">{{ row.original.email }}</p>
                 <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                   <span>{{ $t(`role.${row.original.role}`) }}</span>
-                  <UBadge v-if="!row.original.isActive" label="Nieaktywne" color="neutral" />
+                  <AccountStatusBadge :active="row.original.isActive" />
                 </div>
               </div>
             </div>
@@ -201,8 +270,7 @@ async function setActive(account: Account, isActive: boolean) {
             </template>
           </template>
           <template #isActive-cell="{ row }">
-            <span v-if="row.original.isActive">Aktywne</span>
-            <UBadge v-else label="Nieaktywne" color="neutral" variant="subtle" />
+            <AccountStatusBadge :active="row.original.isActive" />
           </template>
           <template #createdAt-cell="{ row }">
             {{ d(new Date(row.original.createdAt), 'shortDate') }}
@@ -212,25 +280,15 @@ async function setActive(account: Account, isActive: boolean) {
           </template>
           <template #actions-cell="{ row }">
             <span v-if="row.original.id === me?.id" class="text-muted">Twoje konto</span>
-            <UButton
-              v-else-if="row.original.isActive"
-              label="Dezaktywuj"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              :aria-label="`Dezaktywuj konto: ${accountName(row.original)}`"
-              @click="askDeactivate(row.original)"
-            />
-            <UButton
-              v-else
-              label="Aktywuj"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              :aria-label="`Aktywuj konto: ${accountName(row.original)}`"
-              :loading="changing === row.original.id"
-              @click="setActive(row.original, true)"
-            />
+            <UDropdownMenu v-else :items="rowActions(row.original)" :content="{ align: 'end' }">
+              <UButton
+                icon="i-lucide-ellipsis"
+                color="neutral"
+                variant="ghost"
+                :loading="changing === row.original.id && !confirmOpen"
+                :aria-label="`Akcje konta: ${accountName(row.original)}`"
+              />
+            </UDropdownMenu>
           </template>
         </UTable>
 
@@ -245,10 +303,8 @@ async function setActive(account: Account, isActive: boolean) {
 
       <UModal
         v-model:open="confirmOpen"
-        title="Dezaktywować konto?"
-        :description="
-          confirming ? `${accountName(confirming)} utraci dostęp do panelu.` : undefined
-        "
+        :title="confirmation?.title"
+        :description="confirmation?.description"
         :dismissible="!changing"
       >
         <template #footer="{ close }">
@@ -261,10 +317,10 @@ async function setActive(account: Account, isActive: boolean) {
               @click="close"
             />
             <UButton
-              label="Dezaktywuj konto"
+              v-bind="confirmation?.button"
               color="error"
               :loading="!!changing"
-              @click="confirming && setActive(confirming, false)"
+              @click="confirmation?.run()"
             />
           </div>
         </template>

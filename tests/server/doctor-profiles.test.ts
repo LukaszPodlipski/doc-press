@@ -233,6 +233,7 @@ describe('admin edits another account', () => {
       email: reviewer.email,
       role: 'reviewer',
       avatarUrl: null,
+      isActive: true,
       doctor: null,
     })
     expect(await readSessionUser(reviewer.cookie)).toMatchObject({ lastName: 'Wróblewski' })
@@ -323,6 +324,7 @@ describe('own profile', () => {
       email: reviewer.email,
       role: 'reviewer',
       avatarUrl: null,
+      isActive: true,
       doctor: null,
     })
     expect(await readSessionUser(reviewer.cookie)).toMatchObject({ lastName: 'Wróblewski' })

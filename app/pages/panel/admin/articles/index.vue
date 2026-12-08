@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type { SelectItem, TableColumn, TabsItem } from '@nuxt/ui'
+import type { DropdownMenuItem, SelectItem, TableColumn, TabsItem } from '@nuxt/ui'
 import type { ArticleStatus } from '#shared/utils/article-workflow'
 
 definePageMeta({ layout: 'panel', roles: ['admin'] })
 useSeoMeta({ title: 'Artykuły', robots: 'noindex, nofollow' })
 
 const { d, t } = useI18n()
+const toast = useToast()
 
 const PAGE_SIZE = 20
 
@@ -86,7 +87,67 @@ const columns: TableColumn<Article>[] = [
   { id: 'category', header: 'Kategoria', meta: wideOnly },
   { accessorKey: 'status', header: 'Status', meta: wideOnly },
   { accessorKey: 'updatedAt', header: 'Zmieniono', meta: wideOnly },
+  { id: 'actions', meta: { class: { td: 'text-right' } } },
 ]
+
+function primaryAction(article: Article): DropdownMenuItem | undefined {
+  switch (article.status) {
+    case 'in_review':
+      return {
+        label: 'Recenzuj',
+        icon: 'i-lucide-clipboard-check',
+        to: `/panel/reviews/${article.id}`,
+      }
+    case 'published':
+      return {
+        label: 'Widok publiczny',
+        icon: 'i-lucide-external-link',
+        to: `/articles/${article.slug}`,
+        target: '_blank',
+      }
+    default:
+      return undefined
+  }
+}
+
+function rowActions(article: Article): DropdownMenuItem[][] {
+  const remove: DropdownMenuItem = {
+    label: 'Usuń',
+    icon: 'i-lucide-trash-2',
+    color: 'error',
+    onSelect: () => askDelete(article),
+  }
+  const primary = primaryAction(article)
+  return primary ? [[primary], [remove]] : [[remove]]
+}
+
+const deleting = ref<Article>()
+const deleteOpen = ref(false)
+const busy = ref(false)
+
+function askDelete(article: Article) {
+  deleting.value = article
+  deleteOpen.value = true
+}
+
+async function deleteArticle(article: Article) {
+  busy.value = true
+  try {
+    await $fetch(`/api/panel/admin/articles/${article.id}`, { method: 'DELETE' })
+    toast.add({ title: 'Usunięto artykuł', description: article.title, icon: 'i-lucide-check' })
+    deleteOpen.value = false
+    await refresh()
+  } catch {
+    toast.add({
+      title: 'Nie udało się usunąć artykułu',
+      description: 'Spróbuj ponownie za chwilę.',
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    busy.value = false
+  }
+}
 </script>
 
 <template>
@@ -170,6 +231,19 @@ const columns: TableColumn<Article>[] = [
           <template #updatedAt-cell="{ row }">
             {{ d(new Date(row.original.updatedAt), 'shortDate') }}
           </template>
+          <template #actions-header>
+            <span class="sr-only">Akcje</span>
+          </template>
+          <template #actions-cell="{ row }">
+            <UDropdownMenu :items="rowActions(row.original)" :content="{ align: 'end' }">
+              <UButton
+                icon="i-lucide-ellipsis"
+                color="neutral"
+                variant="ghost"
+                :aria-label="`Akcje: ${row.original.title}`"
+              />
+            </UDropdownMenu>
+          </template>
         </UTable>
 
         <UPagination
@@ -180,6 +254,36 @@ const columns: TableColumn<Article>[] = [
           class="self-center"
         />
       </template>
+
+      <UModal
+        v-model:open="deleteOpen"
+        title="Usunąć artykuł?"
+        :description="
+          deleting
+            ? articleDeleteWarning({ ...deleting, reviewed: deleting.lastReview !== null })
+            : undefined
+        "
+        :dismissible="!busy"
+      >
+        <template #footer="{ close }">
+          <div class="flex w-full flex-wrap justify-end gap-2">
+            <UButton
+              label="Anuluj"
+              color="neutral"
+              variant="ghost"
+              :disabled="busy"
+              @click="close"
+            />
+            <UButton
+              label="Usuń artykuł"
+              icon="i-lucide-trash-2"
+              color="error"
+              :loading="busy"
+              @click="deleting && deleteArticle(deleting)"
+            />
+          </div>
+        </template>
+      </UModal>
     </template>
   </UDashboardPanel>
 </template>

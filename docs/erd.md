@@ -22,6 +22,7 @@ erDiagram
         text avatar_url "nullable"
         boolean is_active
         timestamptz created_at
+        timestamptz deleted_at "nullable"
     }
     DOCTOR_PROFILES {
         uuid id PK

@@ -36,6 +36,7 @@ export const users = pgTable('users', {
   avatarUrl: text('avatar_url'),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: createdAt(),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
 })
 
 export const doctorProfiles = pgTable('doctor_profiles', {
