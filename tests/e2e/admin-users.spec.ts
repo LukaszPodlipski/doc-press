@@ -168,14 +168,14 @@ test.describe('admin', () => {
     await page.getByRole('textbox', { name: 'Szukaj po nazwisku lub e-mailu' }).fill(doctor.email)
     await accountRow(page, doctor.email).getByRole('link').click()
     const details = page.locator('form').filter({ hasText: 'Profil lekarza' })
-    await expect(details.getByText('Aktywne', { exact: true })).toBeVisible()
+    await expect(details.getByText('Aktywny', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Dezaktywuj' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Dezaktywuj konto' }).click()
-    await expect(details.getByText('Nieaktywne', { exact: true })).toBeVisible()
+    await expect(details.getByText('Nieaktywny', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Aktywuj' }).click()
-    await expect(details.getByText('Aktywne', { exact: true })).toBeVisible()
+    await expect(details.getByText('Aktywny', { exact: true })).toBeVisible()
   })
 
   test('the admin deletes an account from its page', async ({ page }) => {
