@@ -64,7 +64,6 @@ export async function updateUserProfile(
   return getUserProfile(userId)
 }
 
-// title, PWZ and specializations stay with the admin, a doctor only adds the bio
 export async function updateOwnProfile(user: User, { firstName, lastName, bio }: OwnProfileInput) {
   await useDb().transaction(async (tx) => {
     await tx.update(users).set({ firstName, lastName }).where(eq(users.id, user.id))

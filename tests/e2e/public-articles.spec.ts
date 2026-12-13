@@ -55,6 +55,8 @@ test('an article page names its canonical address without tracking parameters', 
   expect(html).toMatch(
     new RegExp(`<meta property="og:url" content="https?://[^"]+/articles/${article.slug}">`),
   )
+  expect(html).toMatch(/<meta property="og:image" content="https?:\/\/[^"]+\/og-image\.png">/)
+  expect(html).toContain('<meta name="twitter:card" content="summary_large_image">')
 })
 
 test('a draft is not reachable by its address', async ({ page }) => {

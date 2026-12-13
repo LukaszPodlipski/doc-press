@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const route = useRoute()
-const origin = useRuntimeConfig().public.siteUrl.replace(/\/+$/, '') || useRequestURL().origin
+const origin = useSiteOrigin()
 
 const canonical = computed(() => {
   const category = route.path === '/articles' ? route.query.category : undefined

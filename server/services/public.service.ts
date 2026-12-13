@@ -197,7 +197,6 @@ const bySurname = (a: DoctorRow, b: DoctorRow) =>
   collator.compare(a.user.lastName, b.user.lastName) ||
   collator.compare(a.user.firstName, b.user.firstName)
 
-// FR10: every doctor has a public profile, also before their first article
 export async function listPublicDoctors() {
   const [rows, counts] = await Promise.all([
     useDb().query.doctorProfiles.findMany(doctorQuery),

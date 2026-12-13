@@ -1,4 +1,7 @@
 {
+  "seo": {
+    "ogImageAlt": "DocPress – artykuły o zdrowiu pisane i recenzowane przez lekarzy"
+  },
   "common": {
     "tryAgainLater": "Spróbuj ponownie za chwilę.",
     "unsavedChanges": "Masz niezapisane zmiany. Wyjść bez zapisywania?",

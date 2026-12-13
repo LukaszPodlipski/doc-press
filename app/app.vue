@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import * as locales from '@nuxt/ui/locale'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
+const absoluteUrl = useAbsoluteUrl()
 
 useHead({
   htmlAttrs: { lang: locale },
@@ -16,6 +17,14 @@ useHead({
 useSeoMeta({
   titleTemplate: (title) => (title && title !== 'DocPress' ? `${title} · DocPress` : 'DocPress'),
   ogSiteName: 'DocPress',
+  ogType: 'website',
+  ogLocale: 'pl_PL',
+  ogImage: absoluteUrl('/og-image.png'),
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageType: 'image/png',
+  ogImageAlt: () => t('seo.ogImageAlt'),
+  twitterCard: 'summary_large_image',
 })
 </script>
 

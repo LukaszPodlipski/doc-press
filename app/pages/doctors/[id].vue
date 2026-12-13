@@ -24,16 +24,27 @@ const fullName = computed(() => {
   return title ? bindTitle(title, name) : name
 })
 
+const absoluteUrl = useAbsoluteUrl()
+const description = computed(() =>
+  t('doctorProfile.description', {
+    name: fullName.value,
+    specializations: doctor.value?.specializations.join(', '),
+  }),
+)
+const photoUrl = computed(() => absoluteUrl(doctor.value?.photoUrl))
+
 useSeoMeta({
   title: fullName,
-  description: () =>
-    t('doctorProfile.description', {
-      name: fullName.value,
-      specializations: doctor.value?.specializations.join(', '),
-    }),
+  description,
   ogTitle: fullName,
+  ogDescription: description,
   ogType: 'profile',
-  ogImage: () => doctor.value?.photoUrl,
+  ogImage: photoUrl,
+  ogImageWidth: () => (photoUrl.value ? null : undefined),
+  ogImageHeight: () => (photoUrl.value ? null : undefined),
+  ogImageType: () => (photoUrl.value ? null : undefined),
+  ogImageAlt: () => (photoUrl.value ? fullName.value : undefined),
+  twitterCard: () => (photoUrl.value ? 'summary' : undefined),
 })
 
 const pageLink = (target: number) => ({ query: { page: target > 1 ? target : undefined } })

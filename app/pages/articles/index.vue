@@ -25,14 +25,18 @@ const activeCategory = computed(() => categories.value.find(({ slug }) => slug =
 const heading = computed(() => activeCategory.value?.name ?? t('articles.title'))
 const filtered = computed(() => !!(category.value || doctor.value || q.value))
 
+const description = computed(() =>
+  activeCategory.value
+    ? t('articles.categoryDescription', { category: activeCategory.value.name })
+    : t('articles.description'),
+)
+
 useSeoMeta({
   title: () =>
     q.value ? t('articles.searchTitle', { heading: heading.value, q: q.value }) : heading.value,
-  description: () =>
-    activeCategory.value
-      ? t('articles.categoryDescription', { category: activeCategory.value.name })
-      : t('articles.description'),
+  description,
   ogTitle: heading,
+  ogDescription: description,
   robots: () => (q.value || doctor.value ? 'noindex, follow' : undefined),
 })
 

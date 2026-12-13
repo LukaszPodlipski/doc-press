@@ -33,6 +33,7 @@ useSeoMeta({
       : t('doctors.title'),
   description: () => t('doctors.description'),
   ogTitle: () => t('doctors.title'),
+  ogDescription: () => t('doctors.description'),
 })
 
 const chip =
