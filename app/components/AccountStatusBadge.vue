@@ -4,7 +4,7 @@ defineProps<{ active: boolean }>()
 
 <template>
   <UBadge
-    :label="active ? 'Aktywny' : 'Nieaktywny'"
+    :label="active ? $t('accountStatus.active') : $t('accountStatus.inactive')"
     :color="active ? 'success' : 'neutral'"
     variant="subtle"
   />

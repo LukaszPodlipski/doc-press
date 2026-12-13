@@ -58,7 +58,7 @@ function search() {
             @submit.prevent="search"
           >
             <label for="landing-search" class="mb-2.5 block text-base font-medium text-highlighted">
-              Co cię interesuje?
+              {{ $t('home.searchLabel') }}
             </label>
             <UFieldGroup size="xl" class="w-full">
               <UInput
@@ -67,19 +67,19 @@ function search() {
                 name="q"
                 type="search"
                 icon="i-lucide-search"
-                placeholder="Np. ciśnienie, gorączka"
+                :placeholder="$t('home.searchPlaceholder')"
                 autocomplete="off"
                 class="min-w-0 flex-1"
                 :ui="{ base: 'h-14 text-base' }"
               />
-              <UButton type="submit" label="Szukaj" class="h-14 px-6 text-base" />
+              <UButton type="submit" :label="$t('common.search')" class="h-14 px-6 text-base" />
             </UFieldGroup>
           </form>
         </div>
 
         <nav aria-labelledby="sections-heading" class="lg:col-span-4 lg:self-end">
           <h2 id="sections-heading" class="font-serif text-2xl font-semibold text-highlighted">
-            Działy
+            {{ $t('common.sections') }}
           </h2>
           <ul
             class="mt-3 flex flex-wrap gap-2 lg:block lg:divide-y lg:divide-default lg:border-y lg:border-default"
@@ -108,13 +108,13 @@ function search() {
             id="latest-heading"
             class="font-serif text-3xl font-semibold text-highlighted sm:text-4xl"
           >
-            Najnowsze artykuły
+            {{ $t('home.latest') }}
           </h2>
           <NuxtLink
             to="/articles"
             class="inline-flex shrink-0 items-center gap-1 text-base font-medium text-primary hover:underline"
           >
-            Wszystkie
+            {{ $t('common.all') }}
             <UIcon name="i-lucide-arrow-right" class="size-4" />
           </NuxtLink>
         </div>
@@ -161,7 +161,7 @@ function search() {
           </ol>
         </div>
 
-        <p v-else class="pt-10 text-lg text-muted">Nie ma jeszcze opublikowanych artykułów.</p>
+        <p v-else class="pt-10 text-lg text-muted">{{ $t('common.noPublishedArticles') }}</p>
       </UContainer>
     </section>
 
@@ -177,17 +177,16 @@ function search() {
             id="doctors-heading"
             class="font-serif text-3xl font-semibold text-highlighted sm:text-4xl"
           >
-            Nasi lekarze
+            {{ $t('home.ourDoctors') }}
           </h2>
           <p class="mt-4 max-w-sm text-base text-pretty text-toned">
-            Masz zaufanie do konkretnego lekarza? Na jego profilu znajdziesz wszystkie jego artykuły
-            w jednym miejscu.
+            {{ $t('home.doctorsIntro') }}
           </p>
           <NuxtLink
             to="/doctors"
             class="mt-6 inline-flex items-center gap-1 text-base font-medium text-primary hover:underline"
           >
-            Wszyscy lekarze
+            {{ $t('common.allDoctors') }}
             <UIcon name="i-lucide-arrow-right" class="size-4" />
           </NuxtLink>
         </div>

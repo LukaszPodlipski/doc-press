@@ -10,33 +10,33 @@ const id = useRoute().params.id as string
 const { user } = useUserSession()
 const listPath = computed(() => PANEL_HOME[user.value!.role])
 const toast = useToast()
-const { d } = useI18n()
+const { d, t } = useI18n()
 const formatDate = (value: string) => d(new Date(value), 'date')
 
 const { data: article, error } = await useFetch(`/api/panel/reviews/${id}`, {
   key: `review-${id}`,
 })
-useSeoMeta({ title: () => article.value?.title ?? 'Recenzja', robots: 'noindex, nofollow' })
+useSeoMeta({ title: () => article.value?.title ?? t('review.title'), robots: 'noindex, nofollow' })
 
-const decisions = {
+const decisions = computed(() => ({
   approved: {
-    title: 'Zatwierdzić i opublikować artykuł?',
-    description: 'Artykuł pojawi się na stronie.',
-    field: 'Komentarz dla lekarza (opcjonalnie)',
-    button: { label: 'Zatwierdź i opublikuj', icon: 'i-lucide-check' },
-    done: 'Opublikowano artykuł',
+    title: t('review.approveTitle'),
+    description: t('review.approveDescription'),
+    field: t('review.approveField'),
+    button: { label: t('review.approveButton'), icon: 'i-lucide-check' },
+    done: t('review.approveDone'),
   },
   rejected: {
-    title: 'Odrzucić artykuł?',
-    description: 'Artykuł wróci do lekarza razem z Twoim komentarzem.',
-    field: 'Co lekarz ma poprawić?',
-    button: { label: 'Odrzuć artykuł', icon: 'i-lucide-undo-2', color: 'error' as const },
-    done: 'Artykuł wrócił do lekarza',
+    title: t('review.rejectTitle'),
+    description: t('review.rejectDescription'),
+    field: t('review.rejectField'),
+    button: { label: t('review.rejectButton'), icon: 'i-lucide-undo-2', color: 'error' as const },
+    done: t('review.rejectDone'),
   },
-}
+}))
 
 const state = reactive<{ decision?: Decision; comment: string }>({ comment: '' })
-const current = computed(() => (state.decision ? decisions[state.decision] : undefined))
+const current = computed(() => (state.decision ? decisions.value[state.decision] : undefined))
 const open = ref(false)
 const sending = ref(false)
 const form = useTemplateRef('form')
@@ -50,12 +50,9 @@ function askDecision(decision: Decision) {
 function failureMessage(failure: unknown) {
   switch ((failure as { statusCode?: number }).statusCode) {
     case 409:
-      return {
-        title: 'Artykuł został już oceniony',
-        description: 'Lista została odświeżona.',
-      }
+      return { title: t('review.alreadyReviewed'), description: t('common.listRefreshed') }
     default:
-      return { title: 'Nie udało się zapisać decyzji', description: 'Spróbuj ponownie za chwilę.' }
+      return { title: t('review.decisionFailed'), description: t('common.tryAgainLater') }
   }
 }
 
@@ -64,7 +61,7 @@ async function sendDecision(event: FormSubmitEvent<ReviewDecisionInput>) {
   try {
     await $fetch(`/api/panel/reviews/${id}/decision`, { method: 'POST', body: event.data })
     toast.add({
-      title: decisions[event.data.decision].done,
+      title: decisions.value[event.data.decision].done,
       description: article.value?.title,
       icon: 'i-lucide-check',
     })
@@ -88,25 +85,32 @@ async function sendDecision(event: FormSubmitEvent<ReviewDecisionInput>) {
 <template>
   <UDashboardPanel id="review" :ui="{ body: 'gap-0 p-0 sm:p-0' }">
     <template #header>
-      <UDashboardNavbar title="Recenzja" :ui="{ title: 'font-serif text-xl max-sm:sr-only' }">
+      <UDashboardNavbar
+        :title="$t('review.title')"
+        :ui="{ title: 'font-serif text-xl max-sm:sr-only' }"
+      >
         <template #leading>
           <UButton
             :to="listPath"
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            aria-label="Wróć do listy artykułów"
+            :aria-label="$t('common.backToArticles')"
           />
         </template>
         <template v-if="article" #right>
           <UButton
-            label="Odrzuć"
+            :label="$t('review.reject')"
             icon="i-lucide-undo-2"
             color="neutral"
             variant="outline"
             @click="askDecision('rejected')"
           />
-          <UButton label="Zatwierdź" icon="i-lucide-check" @click="askDecision('approved')" />
+          <UButton
+            :label="$t('review.approve')"
+            icon="i-lucide-check"
+            @click="askDecision('approved')"
+          />
         </template>
       </UDashboardNavbar>
     </template>
@@ -116,31 +120,41 @@ async function sendDecision(event: FormSubmitEvent<ReviewDecisionInput>) {
         <p class="flex items-center gap-2 text-toned">
           <UIcon name="i-lucide-circle-alert" class="size-5 shrink-0" />
           {{
-            error?.statusCode === 404
-              ? 'Ten artykuł nie czeka już na recenzję.'
-              : 'Nie udało się wczytać artykułu.'
+            error?.statusCode === 404 ? $t('review.notAwaiting') : $t('common.articleLoadFailed')
           }}
         </p>
-        <UButton :to="listPath" label="Wróć do listy" color="neutral" variant="outline" />
+        <UButton
+          :to="listPath"
+          :label="$t('common.backToList')"
+          color="neutral"
+          variant="outline"
+        />
       </div>
 
       <ArticlePreview v-else :article="article">
         <div class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
           <ArticleStatusBadge :status="article.status" />
           <span class="text-sm text-muted">
-            {{ doctorName(article.doctor) }} · wysłano {{ formatDate(article.updatedAt) }}
+            {{
+              $t('review.meta', {
+                doctor: doctorName(article.doctor),
+                date: formatDate(article.updatedAt),
+              })
+            }}
           </span>
         </div>
 
-        <section v-if="article.reviews.length" aria-label="Wcześniejsze uwagi" class="mb-8">
-          <p class="font-medium text-highlighted">Wcześniejsze uwagi</p>
+        <section v-if="article.reviews.length" :aria-label="$t('review.earlierNotes')" class="mb-8">
+          <p class="font-medium text-highlighted">{{ $t('review.earlierNotes') }}</p>
           <ol class="mt-3 space-y-4">
             <li
               v-for="review in article.reviews"
               :key="review.createdAt"
               class="border-l-2 border-default pl-4"
             >
-              <p class="text-sm text-muted">Odrzucono {{ formatDate(review.createdAt) }}</p>
+              <p class="text-sm text-muted">
+                {{ $t('review.rejectedOn', { date: formatDate(review.createdAt) }) }}
+              </p>
               <p class="mt-1 whitespace-pre-line text-toned">{{ review.comment }}</p>
             </li>
           </ol>
@@ -167,7 +181,7 @@ async function sendDecision(event: FormSubmitEvent<ReviewDecisionInput>) {
         <template #footer="{ close }">
           <div class="flex w-full flex-wrap justify-end gap-2">
             <UButton
-              label="Anuluj"
+              :label="$t('common.cancel')"
               color="neutral"
               variant="ghost"
               :disabled="sending"

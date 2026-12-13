@@ -124,7 +124,7 @@ test.describe('admin', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Dezaktywuj konto' }).click()
 
     await expect(page.getByText('Dezaktywowano konto', { exact: true })).toBeVisible()
-    await expect(accountRow(page, doctor.email)).toContainText('Nieaktywne')
+    await expect(accountRow(page, doctor.email)).toContainText('Nieaktywny')
 
     const context = await browser.newContext({ storageState: LOGGED_OUT })
     const doctorPage = await context.newPage()

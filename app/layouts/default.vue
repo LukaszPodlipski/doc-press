@@ -2,7 +2,6 @@
 const route = useRoute()
 const origin = useRuntimeConfig().public.siteUrl.replace(/\/+$/, '') || useRequestURL().origin
 
-// a category filter is a section of its own, other query parameters are views of the same page
 const canonical = computed(() => {
   const category = route.path === '/articles' ? route.query.category : undefined
   const query = typeof category === 'string' ? `?category=${encodeURIComponent(category)}` : ''

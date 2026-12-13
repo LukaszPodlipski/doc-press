@@ -3,7 +3,7 @@ definePageMeta({ layout: 'panel', roles: ['doctor'] })
 
 const id = useRoute().params.id as string
 const toast = useToast()
-const { d } = useI18n()
+const { d, t } = useI18n()
 
 const {
   data: article,
@@ -13,7 +13,10 @@ const {
   key: `own-article-${id}`,
 })
 
-useSeoMeta({ title: () => article.value?.title ?? 'Artykuł', robots: 'noindex, nofollow' })
+useSeoMeta({
+  title: () => article.value?.title ?? t('article.title'),
+  robots: 'noindex, nofollow',
+})
 
 const state = ref(article.value ? toArticleForm(article.value) : emptyArticleForm())
 const form = useTemplateRef('form')
@@ -28,14 +31,19 @@ const statusNote = computed(() => {
   if (!article.value) return ''
   switch (article.value.status) {
     case 'in_review':
-      return 'Oczekiwanie na decyzję recenzenta. Edycja artykułu jest niemożliwa.'
+      return t('doctorArticles.awaitingReview')
     case 'published':
-      return 'Opublikowanego artykułu nie można już edytować.'
+      return t('doctorArticles.publishedLocked')
     default:
       return dirty.value
-        ? 'Masz niezapisane zmiany'
-        : `Zapisano ${d(new Date(article.value.updatedAt), 'dateTime')}`
+        ? t('article.unsaved')
+        : t('article.savedAt', { date: d(new Date(article.value.updatedAt), 'dateTime') })
   }
+})
+
+const submitDescription = computed(() => {
+  const description = t('doctorArticles.confirmSubmitDescription', { title: state.value.title })
+  return dirty.value ? `${description} ${t('doctorArticles.unsavedWillBeSaved')}` : description
 })
 
 const busy = ref<'save' | 'submit'>()
@@ -54,10 +62,8 @@ async function persist() {
 function showFailure(failure: unknown, title: string) {
   const conflict = (failure as { statusCode?: number }).statusCode === 409
   toast.add({
-    title: conflict ? 'Status artykułu właśnie się zmienił' : title,
-    description: conflict
-      ? 'Odśwież stronę, aby zobaczyć aktualny stan.'
-      : 'Spróbuj ponownie za chwilę.',
+    title: conflict ? t('doctorArticles.statusJustChanged') : title,
+    description: conflict ? t('doctorArticles.refreshPage') : t('common.tryAgainLater'),
     color: 'error',
     icon: 'i-lucide-circle-alert',
   })
@@ -66,9 +72,9 @@ function showFailure(failure: unknown, title: string) {
 async function saveArticle() {
   busy.value = 'save'
   try {
-    if (await persist()) toast.add({ title: 'Zapisano zmiany', icon: 'i-lucide-check' })
+    if (await persist()) toast.add({ title: t('article.saved'), icon: 'i-lucide-check' })
   } catch (failure) {
-    showFailure(failure, 'Nie udało się zapisać zmian')
+    showFailure(failure, t('article.saveFailed'))
   } finally {
     busy.value = undefined
   }
@@ -84,13 +90,13 @@ async function submitArticle() {
     if (dirty.value && !(await persist())) return
     await $fetch(`/api/panel/articles/${id}/submit`, { method: 'POST' })
     toast.add({
-      title: 'Wysłano do recenzji',
+      title: t('doctorArticles.submitted'),
       description: state.value.title,
       icon: 'i-lucide-check',
     })
     await navigateTo('/panel/articles')
   } catch (failure) {
-    showFailure(failure, 'Nie udało się wysłać artykułu')
+    showFailure(failure, t('doctorArticles.submitFailed'))
   } finally {
     busy.value = undefined
     confirmOpen.value = false
@@ -102,7 +108,7 @@ async function submitArticle() {
   <UDashboardPanel id="article-edit" :ui="{ body: 'gap-0 p-0 sm:p-0' }">
     <template #header>
       <UDashboardNavbar
-        :title="editable ? 'Edycja artykułu' : 'Podgląd artykułu'"
+        :title="editable ? $t('article.editTitle') : $t('doctorArticles.previewTitle')"
         :ui="{ title: 'font-serif text-xl max-sm:sr-only' }"
       >
         <template #leading>
@@ -111,7 +117,7 @@ async function submitArticle() {
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            aria-label="Wróć do listy artykułów"
+            :aria-label="$t('common.backToArticles')"
           />
         </template>
         <template v-if="editable" #right>
@@ -119,15 +125,15 @@ async function submitArticle() {
             icon="i-lucide-save"
             color="neutral"
             variant="outline"
-            aria-label="Zapisz"
+            :aria-label="$t('common.save')"
             :loading="busy === 'save'"
             :disabled="!!busy"
             @click="saveArticle"
           >
-            <span class="max-sm:sr-only">Zapisz</span>
+            <span class="max-sm:sr-only">{{ $t('common.save') }}</span>
           </UButton>
           <UButton
-            label="Wyślij do recenzji"
+            :label="$t('doctorArticles.submit')"
             icon="i-lucide-send"
             :disabled="!!busy"
             @click="askSubmit"
@@ -140,13 +146,14 @@ async function submitArticle() {
       <div v-if="error || !article" class="flex flex-wrap items-center gap-4 p-4 sm:p-6">
         <p class="flex items-center gap-2 text-error">
           <UIcon name="i-lucide-circle-alert" class="size-5 shrink-0" />
-          {{
-            error?.statusCode === 404
-              ? 'Nie znaleziono artykułu.'
-              : 'Nie udało się wczytać artykułu.'
-          }}
+          {{ error?.statusCode === 404 ? $t('article.notFound') : $t('common.articleLoadFailed') }}
         </p>
-        <UButton to="/panel/articles" label="Wróć do listy" color="neutral" variant="outline" />
+        <UButton
+          to="/panel/articles"
+          :label="$t('common.backToList')"
+          color="neutral"
+          variant="outline"
+        />
       </div>
 
       <ArticleForm v-else-if="editable" ref="form" v-model="state">
@@ -156,7 +163,7 @@ async function submitArticle() {
         </div>
 
         <div v-if="rejection?.comment" class="mb-8 border-l-2 border-error pl-4">
-          <p class="font-medium text-highlighted">Uwagi recenzenta</p>
+          <p class="font-medium text-highlighted">{{ $t('common.reviewerNotes') }}</p>
           <p class="mt-1 whitespace-pre-line text-toned">{{ rejection.comment }}</p>
         </div>
       </ArticleForm>
@@ -170,21 +177,21 @@ async function submitArticle() {
 
       <UModal
         v-model:open="confirmOpen"
-        title="Wysłać artykuł do recenzji?"
-        :description="`„${state.title}” trafi do recenzenta. Do czasu jego decyzji artykułu nie da się edytować.${dirty ? ' Niezapisane zmiany zostaną najpierw zapisane.' : ''}`"
+        :title="$t('doctorArticles.confirmSubmitTitle')"
+        :description="submitDescription"
         :dismissible="!busy"
       >
         <template #footer="{ close }">
           <div class="flex w-full flex-wrap justify-end gap-2">
             <UButton
-              label="Anuluj"
+              :label="$t('common.cancel')"
               color="neutral"
               variant="ghost"
               :disabled="!!busy"
               @click="close"
             />
             <UButton
-              label="Wyślij do recenzji"
+              :label="$t('doctorArticles.submit')"
               icon="i-lucide-send"
               :loading="busy === 'submit'"
               @click="submitArticle"

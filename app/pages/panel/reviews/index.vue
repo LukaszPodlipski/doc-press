@@ -2,9 +2,9 @@
 import type { TabsItem } from '@nuxt/ui'
 
 definePageMeta({ layout: 'panel', roles: ['reviewer'] })
-useSeoMeta({ title: 'Recenzje', robots: 'noindex, nofollow' })
+const { d, t } = useI18n()
+useSeoMeta({ title: () => t('reviews.title'), robots: 'noindex, nofollow' })
 
-const { d } = useI18n()
 const formatDate = (value: string) => d(new Date(value), 'date')
 
 const [
@@ -23,23 +23,20 @@ const tab = computed({
 })
 
 const tabs = computed<TabsItem[]>(() => [
-  { label: 'Do recenzji', value: 'queue', badge: queue.value.length },
-  { label: 'Zrecenzowane', value: 'reviewed', badge: history.value.length },
+  { label: t('reviews.queueTab'), value: 'queue', badge: queue.value.length },
+  { label: t('reviews.reviewedTab'), value: 'reviewed', badge: history.value.length },
 ])
 
 const error = computed(() => (tab.value === 'queue' ? queueError.value : historyError.value))
 const refresh = () => (tab.value === 'queue' ? refreshQueue() : refreshHistory())
 
-const decisions = {
-  approved: { label: 'Zatwierdzono', color: 'success' },
-  rejected: { label: 'Odrzucono', color: 'error' },
-} as const
+const decisionColors = { approved: 'success', rejected: 'error' } as const
 </script>
 
 <template>
   <UDashboardPanel id="review-queue">
     <template #header>
-      <UDashboardNavbar title="Recenzje" :ui="{ title: 'font-serif text-xl' }" />
+      <UDashboardNavbar :title="$t('reviews.title')" :ui="{ title: 'font-serif text-xl' }" />
     </template>
 
     <template #body>
@@ -60,23 +57,30 @@ const decisions = {
         <div v-if="error" class="flex flex-wrap items-center gap-4 py-8">
           <p class="flex items-center gap-2 text-error">
             <UIcon name="i-lucide-circle-alert" class="size-5 shrink-0" />
-            Nie udało się wczytać listy.
+            {{ $t('common.listLoadFailed') }}
           </p>
-          <UButton label="Spróbuj ponownie" color="neutral" variant="outline" @click="refresh()" />
+          <UButton
+            :label="$t('common.retry')"
+            color="neutral"
+            variant="outline"
+            @click="refresh()"
+          />
         </div>
 
         <template v-else-if="tab === 'queue'">
           <p v-if="!queue.length" class="py-8 text-toned">
-            Żaden artykuł nie czeka teraz na recenzję.
+            {{ $t('reviews.queueEmpty') }}
           </p>
 
-          <ul v-else aria-label="Artykuły do recenzji" class="divide-y divide-default">
+          <ul v-else :aria-label="$t('reviews.queueLabel')" class="divide-y divide-default">
             <li v-for="article in queue" :key="article.id" class="py-5">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span class="text-sm text-muted">Wysłano {{ formatDate(article.updatedAt) }}</span>
+                <span class="text-sm text-muted">{{
+                  $t('reviews.submittedOn', { date: formatDate(article.updatedAt) })
+                }}</span>
                 <UBadge
                   v-if="article.resubmitted"
-                  label="Poprawiony po odrzuceniu"
+                  :label="$t('reviews.resubmitted')"
                   color="neutral"
                   variant="subtle"
                 />
@@ -97,15 +101,15 @@ const decisions = {
 
         <template v-else>
           <p v-if="!history.length" class="py-8 text-toned">
-            Tu pojawią się artykuły, które ocenisz.
+            {{ $t('reviews.historyEmpty') }}
           </p>
 
-          <ul v-else aria-label="Zrecenzowane artykuły" class="divide-y divide-default">
+          <ul v-else :aria-label="$t('reviews.historyLabel')" class="divide-y divide-default">
             <li v-for="review in history" :key="review.id" class="py-5">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <UBadge
-                  :label="decisions[review.decision].label"
-                  :color="decisions[review.decision].color"
+                  :label="$t(`reviews.${review.decision}`)"
+                  :color="decisionColors[review.decision]"
                   variant="subtle"
                 />
                 <span class="text-sm text-muted">{{ formatDate(review.createdAt) }}</span>

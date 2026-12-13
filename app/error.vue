@@ -29,7 +29,7 @@ useSeoMeta({
         <div class="mt-8 flex flex-wrap gap-3">
           <UButton :label="$t('error.home')" size="lg" @click="clearError({ redirect: '/' })" />
           <UButton
-            :label="$t('error.allArticles')"
+            :label="$t('common.allArticles')"
             color="neutral"
             variant="outline"
             size="lg"

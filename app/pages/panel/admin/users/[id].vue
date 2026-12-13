@@ -13,6 +13,8 @@ const id = useRoute().params.id as string
 const toast = useToast()
 const form = useTemplateRef('form')
 const { user: me } = useUserSession()
+const { t } = useI18n()
+const { accountDeleteWarning } = useDeleteWarnings()
 
 const [{ data: profile, error }, { data: specializations }] = await Promise.all([
   useFetch(`/api/panel/admin/users/${id}/profile`, { key: `admin-doctor-profile-${id}` }),
@@ -68,18 +70,15 @@ async function saveProfile(event: FormSubmitEvent<AccountNameInput | DoctorProfi
       { method: 'PUT', body: event.data },
     )
     markSaved(sent)
-    toast.add({ title: 'Zapisano profil', description: fullName.value, icon: 'i-lucide-check' })
+    toast.add({ title: t('profile.saved'), description: fullName.value, icon: 'i-lucide-check' })
   } catch (failure) {
     if ((failure as { data?: { data?: { field?: string } } }).data?.data?.field === 'pwzNumber') {
-      form.value?.setErrors(
-        [{ name: 'pwzNumber', message: 'Ten numer PWZ ma już inny lekarz.' }],
-        'pwzNumber',
-      )
+      form.value?.setErrors([{ name: 'pwzNumber', message: t('account.pwzTaken') }], 'pwzNumber')
       return
     }
     toast.add({
-      title: 'Nie udało się zapisać profilu',
-      description: 'Spróbuj ponownie za chwilę.',
+      title: t('profile.saveFailed'),
+      description: t('common.tryAgainLater'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -102,15 +101,15 @@ async function setActive(isActive: boolean) {
     })
     profile.value = { ...profile.value!, isActive: updated.isActive }
     toast.add({
-      title: isActive ? 'Aktywowano konto' : 'Dezaktywowano konto',
+      title: isActive ? t('account.activated') : t('account.deactivated'),
       description: fullName.value,
       icon: 'i-lucide-check',
     })
     deactivateOpen.value = false
   } catch {
     toast.add({
-      title: 'Nie udało się zmienić statusu konta',
-      description: 'Spróbuj ponownie za chwilę.',
+      title: t('account.statusChangeFailed'),
+      description: t('common.tryAgainLater'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -124,13 +123,13 @@ async function deleteAccount() {
   try {
     await $fetch(`/api/panel/admin/users/${id}`, { method: 'DELETE' })
     markSaved()
-    toast.add({ title: 'Usunięto konto', description: fullName.value, icon: 'i-lucide-check' })
+    toast.add({ title: t('account.deleted'), description: fullName.value, icon: 'i-lucide-check' })
     deleteOpen.value = false
     await navigateTo('/panel/admin/users')
   } catch {
     toast.add({
-      title: 'Nie udało się usunąć konta',
-      description: 'Spróbuj ponownie za chwilę.',
+      title: t('account.deleteFailed'),
+      description: t('common.tryAgainLater'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -150,7 +149,7 @@ async function deleteAccount() {
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            aria-label="Wróć do listy kont"
+            :aria-label="$t('account.backToList')"
           />
         </template>
         <template #right>
@@ -158,7 +157,7 @@ async function deleteAccount() {
             v-if="doctor"
             :to="`/doctors/${doctor.id}`"
             target="_blank"
-            label="Profil publiczny"
+            :label="$t('common.publicProfile')"
             icon="i-lucide-external-link"
             color="neutral"
             variant="ghost"
@@ -170,34 +169,34 @@ async function deleteAccount() {
               icon="i-lucide-user-x"
               color="neutral"
               variant="outline"
-              aria-label="Dezaktywuj"
+              :aria-label="$t('account.deactivate')"
               @click="deactivateOpen = true"
             >
-              <span class="max-sm:sr-only">Dezaktywuj</span>
+              <span class="max-sm:sr-only">{{ $t('account.deactivate') }}</span>
             </UButton>
             <UButton
               v-else
               icon="i-lucide-user-check"
               color="neutral"
               variant="outline"
-              aria-label="Aktywuj"
+              :aria-label="$t('account.activate')"
               :loading="changingStatus"
               @click="setActive(true)"
             >
-              <span class="max-sm:sr-only">Aktywuj</span>
+              <span class="max-sm:sr-only">{{ $t('account.activate') }}</span>
             </UButton>
             <UButton
               icon="i-lucide-trash-2"
               color="error"
               variant="outline"
-              aria-label="Usuń"
+              :aria-label="$t('common.delete')"
               @click="deleteOpen = true"
             >
-              <span class="max-sm:sr-only">Usuń</span>
+              <span class="max-sm:sr-only">{{ $t('common.delete') }}</span>
             </UButton>
           </template>
           <UButton
-            label="Zapisz"
+            :label="$t('common.save')"
             icon="i-lucide-check"
             :loading="saving"
             :disabled="!dirty"
@@ -211,7 +210,7 @@ async function deleteAccount() {
       <div v-if="profile" class="mx-auto w-full max-w-2xl space-y-10 pb-12">
         <section aria-labelledby="photo-heading" class="space-y-4">
           <h2 id="photo-heading" class="font-serif text-xl font-semibold text-highlighted">
-            Zdjęcie
+            {{ $t('common.photo') }}
           </h2>
           <AvatarUpload
             :doctor="avatar"
@@ -223,7 +222,7 @@ async function deleteAccount() {
         <UForm ref="form" :schema="schema" :state="state" class="space-y-5" @submit="saveProfile">
           <div>
             <h2 class="font-serif text-xl font-semibold text-highlighted">
-              {{ doctor ? 'Profil lekarza' : 'Dane konta' }}
+              {{ doctor ? $t('account.doctorProfile') : $t('profile.accountData') }}
             </h2>
             <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
               <span class="break-all">{{ profile.email }}</span>
@@ -234,17 +233,21 @@ async function deleteAccount() {
             </p>
           </div>
           <div class="grid gap-5 sm:grid-cols-2">
-            <UFormField label="Imię" name="firstName" required>
+            <UFormField :label="$t('account.firstName')" name="firstName" required>
               <UInput v-model="state.firstName" autocomplete="off" class="w-full" />
             </UFormField>
-            <UFormField label="Nazwisko" name="lastName" required>
+            <UFormField :label="$t('account.lastName')" name="lastName" required>
               <UInput v-model="state.lastName" autocomplete="off" class="w-full" />
             </UFormField>
             <template v-if="doctor">
-              <UFormField label="Tytuł" name="title">
-                <UInput v-model="state.title" placeholder="np. dr n. med." class="w-full" />
+              <UFormField :label="$t('account.title')" name="title">
+                <UInput
+                  v-model="state.title"
+                  :placeholder="$t('account.titlePlaceholder')"
+                  class="w-full"
+                />
               </UFormField>
-              <UFormField label="Numer PWZ" name="pwzNumber" required>
+              <UFormField :label="$t('account.pwz')" name="pwzNumber" required>
                 <UInput
                   v-model="state.pwzNumber"
                   inputmode="numeric"
@@ -256,18 +259,18 @@ async function deleteAccount() {
             </template>
           </div>
           <template v-if="doctor">
-            <UFormField label="Specjalizacje" name="specializationIds" required>
+            <UFormField :label="$t('account.specializations')" name="specializationIds" required>
               <USelectMenu
                 v-model="state.specializationIds"
                 :items="specializations"
                 value-key="id"
                 label-key="name"
                 multiple
-                placeholder="Wybierz specjalizacje"
+                :placeholder="$t('account.specializationsPlaceholder')"
                 class="w-full"
               />
             </UFormField>
-            <UFormField label="Bio" name="bio">
+            <UFormField :label="$t('account.bio')" name="bio">
               <UTextarea v-model="state.bio" :rows="4" autoresize class="w-full" />
             </UFormField>
           </template>
@@ -276,21 +279,21 @@ async function deleteAccount() {
 
       <UModal
         v-model:open="deactivateOpen"
-        title="Dezaktywować konto?"
-        :description="`${fullName} utraci dostęp do panelu.`"
+        :title="$t('account.deactivateTitle')"
+        :description="$t('account.deactivateDescription', { name: fullName })"
         :dismissible="!changingStatus"
       >
         <template #footer="{ close }">
           <div class="flex w-full flex-wrap justify-end gap-2">
             <UButton
-              label="Anuluj"
+              :label="$t('common.cancel')"
               color="neutral"
               variant="ghost"
               :disabled="changingStatus"
               @click="close"
             />
             <UButton
-              label="Dezaktywuj konto"
+              :label="$t('account.deactivateButton')"
               color="error"
               :loading="changingStatus"
               @click="setActive(false)"
@@ -301,21 +304,21 @@ async function deleteAccount() {
 
       <UModal
         v-model:open="deleteOpen"
-        title="Usunąć konto na stałe?"
+        :title="$t('account.deleteTitle')"
         :description="accountDeleteWarning(fullName, profile!.role)"
         :dismissible="!changingStatus"
       >
         <template #footer="{ close }">
           <div class="flex w-full flex-wrap justify-end gap-2">
             <UButton
-              label="Anuluj"
+              :label="$t('common.cancel')"
               color="neutral"
               variant="ghost"
               :disabled="changingStatus"
               @click="close"
             />
             <UButton
-              label="Usuń konto"
+              :label="$t('account.deleteButton')"
               icon="i-lucide-trash-2"
               color="error"
               :loading="changingStatus"

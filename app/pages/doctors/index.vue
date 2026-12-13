@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const route = useRoute()
+const { t, locale } = useI18n()
 
 const {
   data: doctors,
@@ -13,7 +14,7 @@ const {
 const specializations = computed(() => {
   const names = new Set(doctors.value.flatMap((doctor) => doctor.specializations))
   return [...names]
-    .sort((a, b) => a.localeCompare(b, 'pl'))
+    .sort((a, b) => a.localeCompare(b, locale.value))
     .map((name) => ({ name, slug: slugify(name) }))
 })
 const specialization = computed(() =>
@@ -26,9 +27,12 @@ const shown = computed(() =>
 )
 
 useSeoMeta({
-  title: () => (specialization.value ? `Lekarze: ${specialization.value.name}` : 'Lekarze'),
-  description: 'Znajdź lekarza według specjalizacji i przeczytaj jego artykuły.',
-  ogTitle: 'Lekarze',
+  title: () =>
+    specialization.value
+      ? t('doctors.titleWithSpecialization', { specialization: specialization.value.name })
+      : t('doctors.title'),
+  description: () => t('doctors.description'),
+  ogTitle: () => t('doctors.title'),
 })
 
 const chip =
@@ -43,23 +47,27 @@ const chipState = (active: boolean) =>
       <h1
         class="font-serif text-4xl font-semibold tracking-[-0.015em] text-highlighted sm:text-5xl"
       >
-        Lekarze
+        {{ $t('doctors.title') }}
       </h1>
       <p class="mt-3 max-w-2xl text-base text-pretty text-muted">
-        Znajdź lekarza według specjalizacji i przeczytaj jego artykuły.
+        {{ $t('doctors.description') }}
       </p>
     </div>
 
     <div v-if="error" class="flex flex-wrap items-center gap-4 pt-8">
       <p class="flex items-center gap-2 text-error">
         <UIcon name="i-lucide-circle-alert" class="size-5 shrink-0" />
-        Nie udało się wczytać listy lekarzy.
+        {{ $t('doctors.loadFailed') }}
       </p>
-      <UButton label="Spróbuj ponownie" color="neutral" variant="outline" @click="refresh()" />
+      <UButton :label="$t('common.retry')" color="neutral" variant="outline" @click="refresh()" />
     </div>
 
     <template v-else>
-      <nav v-if="specializations.length > 1" aria-label="Specjalizacje" class="mt-6">
+      <nav
+        v-if="specializations.length > 1"
+        :aria-label="$t('doctors.specializations')"
+        class="mt-6"
+      >
         <ul class="flex flex-wrap gap-2">
           <li>
             <NuxtLink
@@ -67,7 +75,7 @@ const chipState = (active: boolean) =>
               :class="[chip, chipState(!specialization)]"
               :aria-current="!specialization ? 'page' : undefined"
             >
-              Wszyscy
+              {{ $t('doctors.all') }}
             </NuxtLink>
           </li>
           <li v-for="item in specializations" :key="item.slug">
@@ -87,7 +95,11 @@ const chipState = (active: boolean) =>
           <NuxtLink
             :to="`/doctors/${doctor.id}`"
             class="group flex items-center gap-5 rounded-md"
-            :aria-label="`Profil: ${doctor.title ? bindTitle(doctor.title, doctor.name) : doctor.name}`"
+            :aria-label="
+              $t('doctors.profile', {
+                name: doctor.title ? bindTitle(doctor.title, doctor.name) : doctor.name,
+              })
+            "
           >
             <DoctorAvatar :doctor="doctor" size="2xl" />
             <div class="min-w-0">
@@ -96,7 +108,7 @@ const chipState = (active: boolean) =>
                 {{
                   doctor.articleCount
                     ? $t('common.articleCount', doctor.articleCount)
-                    : 'Bez artykułów'
+                    : $t('doctors.noArticles')
                 }}
               </p>
             </div>
@@ -104,7 +116,7 @@ const chipState = (active: boolean) =>
         </li>
       </ul>
       <p v-else class="pt-10 text-lg text-muted">
-        {{ doctors.length ? 'Nie ma lekarzy z tą specjalizacją.' : 'Nie ma jeszcze lekarzy.' }}
+        {{ doctors.length ? $t('doctors.noneWithSpecialization') : $t('doctors.none') }}
       </p>
     </template>
   </UContainer>

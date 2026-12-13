@@ -55,31 +55,37 @@ useSeoMeta({
       <NuxtLink
         :to="`/doctors/${article.doctor.id}`"
         class="inline-flex flex-wrap items-center gap-5 rounded-md"
-        :aria-label="`Profil autora: ${author}`"
+        :aria-label="$t('article.authorProfile', { name: author })"
       >
         <DoctorAvatar :doctor="article.doctor" size="3xl" />
         <DoctorStamp :doctor="article.doctor" size="md" press />
       </NuxtLink>
       <p class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-        <span>
-          Opublikowano
-          <time :datetime="article.publishedAt">
-            {{ d(new Date(article.publishedAt), 'date') }}
-          </time>
-        </span>
-        <span v-if="updated">
-          · zaktualizowano
-          <time :datetime="article.updatedAt">
-            {{ d(new Date(article.updatedAt), 'date') }}
-          </time>
-        </span>
+        <i18n-t keypath="article.publishedOn" tag="span" scope="global">
+          <template #date>
+            <time :datetime="article.publishedAt">
+              {{ d(new Date(article.publishedAt), 'date') }}
+            </time>
+          </template>
+        </i18n-t>
+        <i18n-t v-if="updated" keypath="article.updatedOn" tag="span" scope="global">
+          <template #date>
+            <time :datetime="article.updatedAt">
+              {{ d(new Date(article.updatedAt), 'date') }}
+            </time>
+          </template>
+        </i18n-t>
       </p>
     </div>
 
     <!-- eslint-disable-next-line vue/no-v-html -->
     <div class="article-body mt-10" v-html="article.html" />
 
-    <ul v-if="article.tags.length" aria-label="Tagi" class="mt-12 flex flex-wrap gap-2">
+    <ul
+      v-if="article.tags.length"
+      :aria-label="$t('article.tags')"
+      class="mt-12 flex flex-wrap gap-2"
+    >
       <li v-for="tag in article.tags" :key="tag.slug">
         <UBadge :label="tag.name" color="neutral" variant="outline" size="lg" />
       </li>

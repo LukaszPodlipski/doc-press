@@ -22,15 +22,16 @@ const [{ data: articles, error, refresh }, { data: categories }, { data: doctors
   ])
 
 const activeCategory = computed(() => categories.value.find(({ slug }) => slug === category.value))
-const heading = computed(() => activeCategory.value?.name ?? 'Artykuły')
+const heading = computed(() => activeCategory.value?.name ?? t('articles.title'))
 const filtered = computed(() => !!(category.value || doctor.value || q.value))
 
 useSeoMeta({
-  title: () => (q.value ? `${heading.value}: „${q.value}”` : heading.value),
+  title: () =>
+    q.value ? t('articles.searchTitle', { heading: heading.value, q: q.value }) : heading.value,
   description: () =>
     activeCategory.value
-      ? `Artykuły lekarzy w dziale ${activeCategory.value.name}.`
-      : 'Artykuły o zdrowiu pisane przez lekarzy.',
+      ? t('articles.categoryDescription', { category: activeCategory.value.name })
+      : t('articles.description'),
   ogTitle: heading,
   robots: () => (q.value || doctor.value ? 'noindex, follow' : undefined),
 })
@@ -49,7 +50,7 @@ function submitSearch() {
 }
 
 const doctorOptions = computed<SelectItem[]>(() => [
-  { label: 'Wszyscy lekarze', value: 'all' },
+  { label: t('common.allDoctors'), value: 'all' },
   ...doctors.value
     .filter(({ articleCount }) => articleCount > 0)
     .map(({ id, title, name }) => ({ label: title ? bindTitle(title, name) : name, value: id })),
@@ -62,14 +63,14 @@ const selectedDoctor = computed({
 const summary = computed(() => {
   if (!articles.value) return ''
   const count = t('common.articleCount', articles.value.total)
-  return q.value ? `${count} dla „${q.value}”` : `${count}`
+  return q.value ? t('articles.summaryForQuery', { count, q: q.value }) : count
 })
 
 const emptyMessage = computed(() => {
-  if (page.value > 1) return 'Na tej stronie nie ma już artykułów.'
-  if (q.value) return `Nie znaleźliśmy artykułów dla „${q.value}”.`
-  if (filtered.value) return 'Żaden artykuł nie pasuje do wybranych filtrów.'
-  return 'Nie ma jeszcze opublikowanych artykułów.'
+  if (page.value > 1) return t('common.noMoreArticles')
+  if (q.value) return t('articles.noResults', { q: q.value })
+  if (filtered.value) return t('articles.noFilterResults')
+  return t('common.noPublishedArticles')
 })
 
 const sectionLink =
@@ -110,19 +111,19 @@ const pageLink = (target: number) => ({
                 name="q"
                 type="search"
                 icon="i-lucide-search"
-                placeholder="Szukaj w artykułach"
-                aria-label="Szukaj w artykułach"
+                :placeholder="$t('articles.searchPlaceholder')"
+                :aria-label="$t('articles.searchPlaceholder')"
                 autocomplete="off"
                 class="min-w-0 flex-1"
               />
-              <UButton type="submit" label="Szukaj" />
+              <UButton type="submit" :label="$t('common.search')" />
             </UFieldGroup>
           </form>
           <USelect
             v-model="selectedDoctor"
             :items="doctorOptions"
             size="lg"
-            aria-label="Lekarz"
+            :aria-label="$t('articles.doctor')"
             class="w-full sm:w-64"
           />
         </div>
@@ -131,9 +132,9 @@ const pageLink = (target: number) => ({
       <div v-if="error" class="flex flex-wrap items-center gap-4 pt-8">
         <p class="flex items-center gap-2 text-error">
           <UIcon name="i-lucide-circle-alert" class="size-5 shrink-0" />
-          Nie udało się wczytać artykułów.
+          {{ $t('common.articlesLoadFailed') }}
         </p>
-        <UButton label="Spróbuj ponownie" color="neutral" variant="outline" @click="refresh()" />
+        <UButton :label="$t('common.retry')" color="neutral" variant="outline" @click="refresh()" />
       </div>
 
       <template v-else-if="articles">
@@ -147,7 +148,7 @@ const pageLink = (target: number) => ({
           <UButton
             v-if="page > 1 || filtered"
             to="/articles"
-            label="Wszystkie artykuły"
+            :label="$t('common.allArticles')"
             color="neutral"
             variant="outline"
             class="mt-4"
@@ -167,7 +168,7 @@ const pageLink = (target: number) => ({
 
     <nav aria-labelledby="sections-heading" class="lg:col-span-4 lg:pt-3">
       <h2 id="sections-heading" class="font-serif text-2xl font-semibold text-highlighted">
-        Działy
+        {{ $t('common.sections') }}
       </h2>
       <ul
         class="mt-3 flex flex-wrap gap-2 lg:block lg:divide-y lg:divide-default lg:border-y lg:border-default"
@@ -178,7 +179,7 @@ const pageLink = (target: number) => ({
             :class="[sectionLink, sectionState(!category)]"
             :aria-current="!category ? 'page' : undefined"
           >
-            Wszystkie
+            {{ $t('common.all') }}
           </NuxtLink>
         </li>
         <li v-for="item in categories" :key="item.slug">

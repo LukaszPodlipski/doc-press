@@ -2,10 +2,11 @@
 import type { DropdownMenuItem, TableColumn, TabsItem } from '@nuxt/ui'
 
 definePageMeta({ layout: 'panel', roles: ['admin'] })
-useSeoMeta({ title: 'Konta', robots: 'noindex, nofollow' })
+const { d, t, locale } = useI18n()
+useSeoMeta({ title: () => t('panelNav.accounts'), robots: 'noindex, nofollow' })
+const { accountDeleteWarning } = useDeleteWarnings()
 
 const PAGE_SIZE = 20
-const { d } = useI18n()
 const toast = useToast()
 const { user: me } = useUserSession()
 
@@ -20,11 +21,7 @@ const {
 
 type Account = (typeof accounts.value)[number]
 
-const ROLE_GROUPS: Record<Role, string> = {
-  doctor: 'Lekarze',
-  reviewer: 'Recenzenci',
-  admin: 'Administratorzy',
-}
+const ROLE_TABS: Role[] = ['doctor', 'reviewer', 'admin']
 
 const role = ref<'all' | Role>('all')
 const search = ref('')
@@ -35,7 +32,7 @@ watch([role, search], () => {
 })
 
 const normalize = (value: string) =>
-  value.toLocaleLowerCase('pl').normalize('NFD').replace(/\p{M}/gu, '').trim()
+  value.toLocaleLowerCase(locale.value).normalize('NFD').replace(/\p{M}/gu, '').trim()
 
 function accountName(account: Account) {
   return doctorName({ ...account, title: account.doctorProfile?.title ?? null })
@@ -59,9 +56,9 @@ const matching = computed(() => {
 })
 
 const tabs = computed<TabsItem[]>(() => [
-  { label: 'Wszystkie', value: 'all', badge: matching.value.length },
-  ...(Object.keys(ROLE_GROUPS) as Role[]).map((value) => ({
-    label: ROLE_GROUPS[value],
+  { label: t('common.all'), value: 'all', badge: matching.value.length },
+  ...ROLE_TABS.map((value) => ({
+    label: t(`roleGroup.${value}`),
     value,
     badge: matching.value.filter((account) => account.role === value).length,
   })),
@@ -78,18 +75,18 @@ const pageRows = computed(() =>
 
 const wideOnly = { class: { th: 'max-sm:hidden', td: 'max-sm:hidden' } }
 
-const columns: TableColumn<Account>[] = [
-  { id: 'name', header: 'Imię i nazwisko', meta: { class: { td: 'whitespace-normal' } } },
-  { accessorKey: 'role', header: 'Rola', meta: wideOnly },
+const columns = computed<TableColumn<Account>[]>(() => [
+  { id: 'name', header: t('account.fullName'), meta: { class: { td: 'whitespace-normal' } } },
+  { accessorKey: 'role', header: t('account.role'), meta: wideOnly },
   {
     id: 'profile',
-    header: 'PWZ i specjalizacje',
+    header: t('account.pwzProfile'),
     meta: { class: { th: 'max-lg:hidden', td: 'whitespace-normal max-lg:hidden' } },
   },
-  { accessorKey: 'isActive', header: 'Status', meta: wideOnly },
-  { accessorKey: 'createdAt', header: 'Utworzono', meta: wideOnly },
+  { accessorKey: 'isActive', header: t('common.status'), meta: wideOnly },
+  { accessorKey: 'createdAt', header: t('account.createdColumn'), meta: wideOnly },
   { id: 'actions', meta: { class: { td: 'text-right' } } },
-]
+])
 
 const pending = ref<{ action: 'deactivate' | 'delete'; account: Account }>()
 const confirmOpen = ref(false)
@@ -105,7 +102,7 @@ async function setActive(account: Account, isActive: boolean) {
   try {
     await $fetch(`/api/panel/admin/users/${account.id}`, { method: 'PATCH', body: { isActive } })
     toast.add({
-      title: isActive ? 'Aktywowano konto' : 'Dezaktywowano konto',
+      title: isActive ? t('account.activated') : t('account.deactivated'),
       description: accountName(account),
       icon: 'i-lucide-check',
     })
@@ -113,8 +110,8 @@ async function setActive(account: Account, isActive: boolean) {
     await refresh()
   } catch {
     toast.add({
-      title: 'Nie udało się zmienić statusu konta',
-      description: 'Spróbuj ponownie za chwilę.',
+      title: t('account.statusChangeFailed'),
+      description: t('common.tryAgainLater'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -128,7 +125,7 @@ async function deleteAccount(account: Account) {
   try {
     await $fetch(`/api/panel/admin/users/${account.id}`, { method: 'DELETE' })
     toast.add({
-      title: 'Usunięto konto',
+      title: t('account.deleted'),
       description: accountName(account),
       icon: 'i-lucide-check',
     })
@@ -136,8 +133,8 @@ async function deleteAccount(account: Account) {
     await refresh()
   } catch {
     toast.add({
-      title: 'Nie udało się usunąć konta',
-      description: 'Spróbuj ponownie za chwilę.',
+      title: t('account.deleteFailed'),
+      description: t('common.tryAgainLater'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -151,19 +148,19 @@ function rowActions(account: Account): DropdownMenuItem[][] {
     [
       account.isActive
         ? {
-            label: 'Dezaktywuj',
+            label: t('account.deactivate'),
             icon: 'i-lucide-user-x',
             onSelect: () => ask('deactivate', account),
           }
         : {
-            label: 'Aktywuj',
+            label: t('account.activate'),
             icon: 'i-lucide-user-check',
             onSelect: () => setActive(account, true),
           },
     ],
     [
       {
-        label: 'Usuń',
+        label: t('common.delete'),
         icon: 'i-lucide-trash-2',
         color: 'error',
         onSelect: () => ask('delete', account),
@@ -178,16 +175,16 @@ const confirmation = computed(() => {
   const name = accountName(account)
   if (action === 'deactivate') {
     return {
-      title: 'Dezaktywować konto?',
-      description: `${name} utraci dostęp do panelu.`,
-      button: { label: 'Dezaktywuj konto' },
+      title: t('account.deactivateTitle'),
+      description: t('account.deactivateDescription', { name }),
+      button: { label: t('account.deactivateButton') },
       run: () => setActive(account, false),
     }
   }
   return {
-    title: 'Usunąć konto na stałe?',
+    title: t('account.deleteTitle'),
     description: accountDeleteWarning(name, account.role),
-    button: { label: 'Usuń konto', icon: 'i-lucide-trash-2' },
+    button: { label: t('account.deleteButton'), icon: 'i-lucide-trash-2' },
     run: () => deleteAccount(account),
   }
 })
@@ -196,9 +193,13 @@ const confirmation = computed(() => {
 <template>
   <UDashboardPanel id="admin-users">
     <template #header>
-      <UDashboardNavbar title="Konta" :ui="{ title: 'font-serif text-xl' }">
+      <UDashboardNavbar :title="$t('panelNav.accounts')" :ui="{ title: 'font-serif text-xl' }">
         <template #right>
-          <UButton to="/panel/admin/users/new" label="Nowe konto" icon="i-lucide-user-plus" />
+          <UButton
+            to="/panel/admin/users/new"
+            :label="$t('adminUsers.new')"
+            icon="i-lucide-user-plus"
+          />
         </template>
       </UDashboardNavbar>
     </template>
@@ -207,17 +208,17 @@ const confirmation = computed(() => {
       <div v-if="error" class="flex flex-wrap items-center gap-4">
         <p class="flex items-center gap-2 text-error">
           <UIcon name="i-lucide-circle-alert" class="size-5 shrink-0" />
-          Nie udało się wczytać kont.
+          {{ $t('adminUsers.loadFailed') }}
         </p>
-        <UButton label="Spróbuj ponownie" color="neutral" variant="outline" @click="refresh()" />
+        <UButton :label="$t('common.retry')" color="neutral" variant="outline" @click="refresh()" />
       </div>
 
       <template v-else>
         <UInput
           v-model="search"
           icon="i-lucide-search"
-          placeholder="Szukaj po nazwisku lub e-mailu"
-          aria-label="Szukaj po nazwisku lub e-mailu"
+          :placeholder="$t('adminUsers.searchPlaceholder')"
+          :aria-label="$t('adminUsers.searchPlaceholder')"
           class="w-full sm:w-80"
         />
 
@@ -237,8 +238,8 @@ const confirmation = computed(() => {
         <UTable
           :data="pageRows"
           :columns="columns"
-          :empty="accounts.length ? 'Żadne konto nie pasuje do wyszukiwania.' : 'Brak kont.'"
-          aria-label="Konta"
+          :empty="accounts.length ? $t('adminUsers.emptySearch') : $t('adminUsers.empty')"
+          :aria-label="$t('panelNav.accounts')"
           class="shrink-0"
           :ui="{ th: 'text-sm', td: 'text-sm text-toned' }"
         >
@@ -263,7 +264,9 @@ const confirmation = computed(() => {
           <template #role-cell="{ row }">{{ $t(`role.${row.original.role}`) }}</template>
           <template #profile-cell="{ row }">
             <template v-if="row.original.doctorProfile">
-              <p class="tabular-nums">PWZ {{ row.original.doctorProfile.pwzNumber }}</p>
+              <p class="tabular-nums">
+                {{ $t('account.pwzShort', { number: row.original.doctorProfile.pwzNumber }) }}
+              </p>
               <p class="text-muted">
                 {{ row.original.doctorProfile.specializations.map(({ name }) => name).join(', ') }}
               </p>
@@ -276,17 +279,19 @@ const confirmation = computed(() => {
             {{ d(new Date(row.original.createdAt), 'shortDate') }}
           </template>
           <template #actions-header>
-            <span class="sr-only">Akcje</span>
+            <span class="sr-only">{{ $t('common.actions') }}</span>
           </template>
           <template #actions-cell="{ row }">
-            <span v-if="row.original.id === me?.id" class="text-muted">Twoje konto</span>
+            <span v-if="row.original.id === me?.id" class="text-muted">{{
+              $t('adminUsers.yourAccount')
+            }}</span>
             <UDropdownMenu v-else :items="rowActions(row.original)" :content="{ align: 'end' }">
               <UButton
                 icon="i-lucide-ellipsis"
                 color="neutral"
                 variant="ghost"
                 :loading="changing === row.original.id && !confirmOpen"
-                :aria-label="`Akcje konta: ${accountName(row.original)}`"
+                :aria-label="$t('adminUsers.rowActions', { name: accountName(row.original) })"
               />
             </UDropdownMenu>
           </template>
@@ -310,7 +315,7 @@ const confirmation = computed(() => {
         <template #footer="{ close }">
           <div class="flex w-full flex-wrap justify-end gap-2">
             <UButton
-              label="Anuluj"
+              :label="$t('common.cancel')"
               color="neutral"
               variant="ghost"
               :disabled="!!changing"

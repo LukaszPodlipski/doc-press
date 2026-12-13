@@ -3,10 +3,10 @@ import type { TabsItem } from '@nuxt/ui'
 import type { ArticleStatus } from '#shared/utils/article-workflow'
 
 definePageMeta({ layout: 'panel', roles: ['doctor'] })
-useSeoMeta({ title: 'Moje artykuły', robots: 'noindex, nofollow' })
+const { d, t } = useI18n()
+useSeoMeta({ title: () => t('doctorArticles.title'), robots: 'noindex, nofollow' })
 
 const toast = useToast()
-const { d, t } = useI18n()
 
 const {
   data: articles,
@@ -22,7 +22,7 @@ type Article = (typeof articles.value)[number]
 const filter = ref<'all' | ArticleStatus>('all')
 
 const tabs = computed<TabsItem[]>(() => [
-  { label: 'Wszystkie', value: 'all', badge: articles.value.length },
+  { label: t('common.all'), value: 'all', badge: articles.value.length },
   ...ARTICLE_STATUS_TABS.map((status) => ({
     label: t(`articleStatusGroup.${status}`),
     value: status,
@@ -38,8 +38,8 @@ const visible = computed(() =>
 
 function dateLine(article: Article) {
   return article.publishedAt
-    ? `Opublikowano ${d(new Date(article.publishedAt), 'date')}`
-    : `Zmieniono ${d(new Date(article.updatedAt), 'date')}`
+    ? t('article.publishedOn', { date: d(new Date(article.publishedAt), 'date') })
+    : t('doctorArticles.updatedOn', { date: d(new Date(article.updatedAt), 'date') })
 }
 
 function canSubmit(article: Article) {
@@ -58,12 +58,16 @@ async function submitArticle(article: Article) {
   busy.value = true
   try {
     await $fetch(`/api/panel/articles/${article.id}/submit`, { method: 'POST' })
-    toast.add({ title: 'Wysłano do recenzji', description: article.title, icon: 'i-lucide-check' })
+    toast.add({
+      title: t('doctorArticles.submitted'),
+      description: article.title,
+      icon: 'i-lucide-check',
+    })
   } catch (failure) {
     const conflict = isConflict(failure)
     toast.add({
-      title: conflict ? 'Status artykułu zmienił się' : 'Nie udało się wysłać artykułu',
-      description: conflict ? 'Lista została odświeżona.' : 'Spróbuj ponownie za chwilę.',
+      title: conflict ? t('doctorArticles.statusChanged') : t('doctorArticles.submitFailed'),
+      description: conflict ? t('common.listRefreshed') : t('common.tryAgainLater'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -78,12 +82,16 @@ async function deleteDraft(article: Article) {
   busy.value = true
   try {
     await $fetch(`/api/panel/articles/${article.id}`, { method: 'DELETE' })
-    toast.add({ title: 'Usunięto szkic', description: article.title, icon: 'i-lucide-check' })
+    toast.add({
+      title: t('doctorArticles.draftDeleted'),
+      description: article.title,
+      icon: 'i-lucide-check',
+    })
   } catch (failure) {
     const conflict = isConflict(failure)
     toast.add({
-      title: conflict ? 'Status artykułu zmienił się' : 'Nie udało się usunąć szkicu',
-      description: conflict ? 'Lista została odświeżona.' : 'Spróbuj ponownie za chwilę.',
+      title: conflict ? t('doctorArticles.statusChanged') : t('doctorArticles.deleteDraftFailed'),
+      description: conflict ? t('common.listRefreshed') : t('common.tryAgainLater'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -97,18 +105,22 @@ async function deleteDraft(article: Article) {
 const confirmation = computed(() => {
   if (!pending.value) return undefined
   const { action, article } = pending.value
-  const title = `„${article.title}”`
+  const { title } = article
   return action === 'submit'
     ? {
-        title: 'Wysłać artykuł do recenzji?',
-        description: `${title} trafi do recenzenta. Do czasu jego decyzji artykułu nie da się edytować.`,
-        button: { label: 'Wyślij do recenzji', icon: 'i-lucide-send' },
+        title: t('doctorArticles.confirmSubmitTitle'),
+        description: t('doctorArticles.confirmSubmitDescription', { title }),
+        button: { label: t('doctorArticles.submit'), icon: 'i-lucide-send' },
         run: () => submitArticle(article),
       }
     : {
-        title: 'Usunąć szkic?',
-        description: `${title} zostanie usunięty na stałe.`,
-        button: { label: 'Usuń szkic', icon: 'i-lucide-trash-2', color: 'error' as const },
+        title: t('doctorArticles.confirmDeleteTitle'),
+        description: t('doctorArticles.confirmDeleteDescription', { title }),
+        button: {
+          label: t('doctorArticles.deleteDraft'),
+          icon: 'i-lucide-trash-2',
+          color: 'error' as const,
+        },
         run: () => deleteDraft(article),
       }
 })
@@ -122,9 +134,13 @@ function ask(action: 'submit' | 'delete', article: Article) {
 <template>
   <UDashboardPanel id="doctor-articles">
     <template #header>
-      <UDashboardNavbar title="Moje artykuły" :ui="{ title: 'font-serif text-xl' }">
+      <UDashboardNavbar :title="$t('doctorArticles.title')" :ui="{ title: 'font-serif text-xl' }">
         <template #right>
-          <UButton to="/panel/articles/new" label="Nowy artykuł" icon="i-lucide-plus" />
+          <UButton
+            to="/panel/articles/new"
+            :label="$t('doctorArticles.new')"
+            icon="i-lucide-plus"
+          />
         </template>
       </UDashboardNavbar>
     </template>
@@ -134,9 +150,14 @@ function ask(action: 'submit' | 'delete', article: Article) {
         <div v-if="error" class="flex flex-wrap items-center gap-4">
           <p class="flex items-center gap-2 text-error">
             <UIcon name="i-lucide-circle-alert" class="size-5 shrink-0" />
-            Nie udało się wczytać artykułów.
+            {{ $t('common.articlesLoadFailed') }}
           </p>
-          <UButton label="Spróbuj ponownie" color="neutral" variant="outline" @click="refresh()" />
+          <UButton
+            :label="$t('common.retry')"
+            color="neutral"
+            variant="outline"
+            @click="refresh()"
+          />
         </div>
 
         <template v-else>
@@ -153,12 +174,12 @@ function ask(action: 'submit' | 'delete', article: Article) {
             }"
           />
 
-          <p v-if="!articles.length" class="py-8 text-toned">Nie masz jeszcze żadnych artykułów.</p>
+          <p v-if="!articles.length" class="py-8 text-toned">{{ $t('doctorArticles.empty') }}</p>
           <p v-else-if="!visible.length" class="py-8 text-toned">
-            Nie masz artykułów w tej grupie.
+            {{ $t('doctorArticles.emptyGroup') }}
           </p>
 
-          <ul v-else aria-label="Artykuły" class="divide-y divide-default">
+          <ul v-else :aria-label="$t('articles.title')" class="divide-y divide-default">
             <li
               v-for="article in visible"
               :key="article.id"
@@ -185,7 +206,7 @@ function ask(action: 'submit' | 'delete', article: Article) {
                   v-if="article.status === 'rejected' && article.lastReview?.comment"
                   class="mt-4 border-l-2 border-error pl-4"
                 >
-                  <p class="font-medium text-highlighted">Uwagi recenzenta</p>
+                  <p class="font-medium text-highlighted">{{ $t('common.reviewerNotes') }}</p>
                   <p class="mt-1 whitespace-pre-line text-toned">
                     {{ article.lastReview.comment }}
                   </p>
@@ -195,18 +216,21 @@ function ask(action: 'submit' | 'delete', article: Article) {
               <div class="flex shrink-0 items-center gap-2">
                 <UButton
                   v-if="canSubmit(article)"
-                  label="Wyślij do recenzji"
+                  :label="$t('doctorArticles.submit')"
                   icon="i-lucide-send"
                   color="neutral"
                   variant="outline"
                   @click="ask('submit', article)"
                 />
-                <UTooltip v-if="article.status === 'draft'" text="Usuń szkic">
+                <UTooltip
+                  v-if="article.status === 'draft'"
+                  :text="$t('doctorArticles.deleteDraft')"
+                >
                   <UButton
                     icon="i-lucide-trash-2"
                     color="neutral"
                     variant="ghost"
-                    aria-label="Usuń szkic"
+                    :aria-label="$t('doctorArticles.deleteDraft')"
                     @click="ask('delete', article)"
                   />
                 </UTooltip>
@@ -225,7 +249,7 @@ function ask(action: 'submit' | 'delete', article: Article) {
         <template #footer="{ close }">
           <div class="flex w-full flex-wrap justify-end gap-2">
             <UButton
-              label="Anuluj"
+              :label="$t('common.cancel')"
               color="neutral"
               variant="ghost"
               :disabled="busy"

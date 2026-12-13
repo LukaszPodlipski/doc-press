@@ -3,7 +3,8 @@ import type { FormSubmitEvent } from '@nuxt/ui'
 import { createUserSchema, type CreateUserInput } from '#shared/schemas/user'
 
 definePageMeta({ layout: 'panel', roles: ['admin'] })
-useSeoMeta({ title: 'Nowe konto', robots: 'noindex, nofollow' })
+const { t } = useI18n()
+useSeoMeta({ title: () => t('adminUsers.new'), robots: 'noindex, nofollow' })
 
 const toast = useToast()
 const form = useTemplateRef('form')
@@ -26,10 +27,14 @@ const { data: specializations } = await useFetch('/api/panel/admin/specializatio
   default: () => [],
 })
 
-const roles = [
-  { label: 'Lekarz', value: 'doctor', description: 'Tworzy artykuły' },
-  { label: 'Recenzent', value: 'reviewer', description: 'Sprawdza artykuły' },
-]
+const roles = computed(() => [
+  { label: t('role.doctor'), value: 'doctor', description: t('adminUsers.doctorRoleDescription') },
+  {
+    label: t('role.reviewer'),
+    value: 'reviewer',
+    description: t('adminUsers.reviewerRoleDescription'),
+  },
+])
 
 const showPassword = ref(false)
 const saving = ref(false)
@@ -47,8 +52,8 @@ function generatePassword() {
 }
 
 const TAKEN = {
-  email: 'To konto już istnieje. Podaj inny adres e-mail.',
-  pwzNumber: 'Ten numer PWZ ma już inny lekarz.',
+  email: 'account.emailTaken',
+  pwzNumber: 'account.pwzTaken',
 }
 
 async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
@@ -58,7 +63,7 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
     const account = await $fetch('/api/panel/admin/users', { method: 'POST', body: event.data })
     markSaved(sent)
     toast.add({
-      title: 'Utworzono konto',
+      title: t('adminUsers.created'),
       description: `${account.firstName} ${account.lastName}, ${account.email}`,
       icon: 'i-lucide-check',
     })
@@ -67,12 +72,12 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
     const field = (failure as { data?: { data?: { field?: keyof typeof TAKEN } } }).data?.data
       ?.field
     if (field && field in TAKEN) {
-      form.value?.setErrors([{ name: field, message: TAKEN[field] }], field)
+      form.value?.setErrors([{ name: field, message: t(TAKEN[field]) }], field)
       return
     }
     toast.add({
-      title: 'Nie udało się utworzyć konta',
-      description: 'Spróbuj ponownie za chwilę.',
+      title: t('adminUsers.createFailed'),
+      description: t('common.tryAgainLater'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -85,19 +90,19 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
 <template>
   <UDashboardPanel id="admin-user-new">
     <template #header>
-      <UDashboardNavbar title="Nowe konto" :ui="{ title: 'font-serif text-xl' }">
+      <UDashboardNavbar :title="$t('adminUsers.new')" :ui="{ title: 'font-serif text-xl' }">
         <template #leading>
           <UButton
             to="/panel/admin/users"
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            aria-label="Wróć do listy kont"
+            :aria-label="$t('account.backToList')"
           />
         </template>
         <template #right>
           <UButton
-            label="Utwórz konto"
+            :label="$t('adminUsers.create')"
             icon="i-lucide-user-plus"
             :loading="saving"
             @click="form?.submit()"
@@ -118,7 +123,7 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
           <URadioGroup
             v-model="state.role"
             :items="roles"
-            legend="Rola"
+            :legend="$t('account.role')"
             variant="card"
             orientation="horizontal"
             :ui="{
@@ -130,23 +135,23 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
 
         <section aria-labelledby="account-heading" class="space-y-5">
           <h2 id="account-heading" class="font-serif text-xl font-semibold text-highlighted">
-            Dane logowania
+            {{ $t('adminUsers.loginData') }}
           </h2>
           <div class="grid gap-5 sm:grid-cols-2">
-            <UFormField label="Imię" name="firstName" required>
+            <UFormField :label="$t('account.firstName')" name="firstName" required>
               <UInput v-model="state.firstName" autocomplete="off" class="w-full" />
             </UFormField>
-            <UFormField label="Nazwisko" name="lastName" required>
+            <UFormField :label="$t('account.lastName')" name="lastName" required>
               <UInput v-model="state.lastName" autocomplete="off" class="w-full" />
             </UFormField>
           </div>
-          <UFormField label="E-mail" name="email" required>
+          <UFormField :label="$t('account.email')" name="email" required>
             <UInput v-model="state.email" type="email" autocomplete="off" class="w-full" />
           </UFormField>
           <UFormField
-            label="Hasło"
+            :label="$t('account.password')"
             name="password"
-            description="Co najmniej 8 znaków. Przekaż je osobie, dla której zakładasz konto."
+            :description="$t('adminUsers.passwordDescription')"
             required
           >
             <div class="flex flex-wrap gap-2">
@@ -163,7 +168,9 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
                     color="neutral"
                     variant="link"
                     :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-                    :aria-label="showPassword ? 'Ukryj hasło' : 'Pokaż hasło'"
+                    :aria-label="
+                      showPassword ? $t('common.hidePassword') : $t('common.showPassword')
+                    "
                     :aria-pressed="showPassword"
                     aria-controls="new-password"
                     @click="showPassword = !showPassword"
@@ -171,7 +178,7 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
                 </template>
               </UInput>
               <UButton
-                label="Wygeneruj"
+                :label="$t('adminUsers.generatePassword')"
                 icon="i-lucide-dices"
                 color="neutral"
                 variant="outline"
@@ -184,17 +191,21 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
         <section v-if="state.role === 'doctor'" aria-labelledby="profile-heading" class="space-y-5">
           <div>
             <h2 id="profile-heading" class="font-serif text-xl font-semibold text-highlighted">
-              Profil lekarza
+              {{ $t('account.doctorProfile') }}
             </h2>
             <p class="mt-1 text-sm text-muted">
-              Dane widoczne publicznie przy artykułach i na profilu lekarza.
+              {{ $t('adminUsers.doctorProfileDescription') }}
             </p>
           </div>
           <div class="grid gap-5 sm:grid-cols-2">
-            <UFormField label="Tytuł" name="title">
-              <UInput v-model="state.title" placeholder="np. dr n. med." class="w-full" />
+            <UFormField :label="$t('account.title')" name="title">
+              <UInput
+                v-model="state.title"
+                :placeholder="$t('account.titlePlaceholder')"
+                class="w-full"
+              />
             </UFormField>
-            <UFormField label="Numer PWZ" name="pwzNumber" required>
+            <UFormField :label="$t('account.pwz')" name="pwzNumber" required>
               <UInput
                 v-model="state.pwzNumber"
                 inputmode="numeric"
@@ -204,18 +215,18 @@ async function createAccount(event: FormSubmitEvent<CreateUserInput>) {
               />
             </UFormField>
           </div>
-          <UFormField label="Specjalizacje" name="specializationIds" required>
+          <UFormField :label="$t('account.specializations')" name="specializationIds" required>
             <USelectMenu
               v-model="state.specializationIds"
               :items="specializations"
               value-key="id"
               label-key="name"
               multiple
-              placeholder="Wybierz specjalizacje"
+              :placeholder="$t('account.specializationsPlaceholder')"
               class="w-full"
             />
           </UFormField>
-          <UFormField label="Bio" name="bio">
+          <UFormField :label="$t('account.bio')" name="bio">
             <UTextarea v-model="state.bio" :rows="4" autoresize class="w-full" />
           </UFormField>
         </section>

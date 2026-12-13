@@ -2,6 +2,7 @@
 import { PUBLIC_PAGE_SIZE } from '#shared/schemas/public'
 
 const route = useRoute()
+const { t } = useI18n()
 const id = route.params.id as string
 const page = computed(() => Math.max(1, Number(route.query.page) || 1))
 
@@ -26,7 +27,10 @@ const fullName = computed(() => {
 useSeoMeta({
   title: fullName,
   description: () =>
-    `${fullName.value}, ${doctor.value?.specializations.join(', ')}. Artykuły o zdrowiu.`,
+    t('doctorProfile.description', {
+      name: fullName.value,
+      specializations: doctor.value?.specializations.join(', '),
+    }),
   ogTitle: fullName,
   ogType: 'profile',
   ogImage: () => doctor.value?.photoUrl,
@@ -60,7 +64,7 @@ const pageLink = (target: number) => ({ query: { page: target > 1 ? target : und
         id="doctor-articles-heading"
         class="font-serif text-2xl font-semibold text-highlighted sm:text-3xl"
       >
-        Artykuły
+        {{ $t('doctorProfile.articles') }}
         <span v-if="doctor.articleCount" class="text-lg font-normal text-dimmed tabular-nums">
           {{ doctor.articleCount }}
         </span>
@@ -82,11 +86,7 @@ const pageLink = (target: number) => ({ query: { page: target > 1 ? target : und
         />
       </template>
       <p v-else class="pt-4 text-lg text-muted">
-        {{
-          page > 1
-            ? 'Na tej stronie nie ma już artykułów.'
-            : 'Ten lekarz nie opublikował jeszcze żadnego artykułu.'
-        }}
+        {{ page > 1 ? $t('common.noMoreArticles') : $t('doctorProfile.noArticles') }}
       </p>
     </section>
   </UContainer>

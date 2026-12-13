@@ -2,9 +2,11 @@
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { loginSchema, type LoginInput } from '#shared/schemas/auth'
 
+const { t } = useI18n()
+
 useSeoMeta({
-  title: 'Logowanie',
-  description: 'Panel administracyjny DocPress.',
+  title: () => t('login.title'),
+  description: () => t('login.description'),
   robots: 'noindex, nofollow',
 })
 
@@ -22,9 +24,9 @@ function redirectTo(role: Role) {
 
 function errorMessage(cause: unknown) {
   const status = (cause as { statusCode?: number }).statusCode
-  if (status === 401) return 'Nieprawidłowy e-mail lub hasło.'
-  if (status === 403) return 'To konto jest nieaktywne.'
-  return 'Nie udało się zalogować. Sprawdź połączenie i spróbuj ponownie.'
+  if (status === 401) return t('login.invalidCredentials')
+  if (status === 403) return t('login.inactive')
+  return t('login.failed')
 }
 
 async function onSubmit(event: FormSubmitEvent<LoginInput>) {
@@ -44,12 +46,12 @@ async function onSubmit(event: FormSubmitEvent<LoginInput>) {
     <h1
       class="text-center font-serif text-3xl leading-[1.1] font-semibold tracking-[-0.015em] text-balance text-highlighted sm:text-4xl"
     >
-      Logowanie do panelu administracyjnego
+      {{ $t('login.heading') }}
     </h1>
 
     <UForm :schema="loginSchema" :state="state" class="mt-8 space-y-6" @submit="onSubmit">
       <UFormField
-        label="E-mail"
+        :label="$t('login.email')"
         name="email"
         size="xl"
         :ui="{ label: 'text-base font-medium text-highlighted' }"
@@ -58,14 +60,14 @@ async function onSubmit(event: FormSubmitEvent<LoginInput>) {
           v-model="state.email"
           type="email"
           autocomplete="username"
-          placeholder="np. anna.nowak@przychodnia.pl"
+          :placeholder="$t('login.emailPlaceholder')"
           class="w-full"
           :ui="{ base: 'h-14 text-base' }"
         />
       </UFormField>
 
       <UFormField
-        label="Hasło"
+        :label="$t('login.password')"
         name="password"
         size="xl"
         :ui="{ label: 'text-base font-medium text-highlighted' }"
@@ -75,7 +77,7 @@ async function onSubmit(event: FormSubmitEvent<LoginInput>) {
           v-model="state.password"
           :type="showPassword ? 'text' : 'password'"
           autocomplete="current-password"
-          placeholder="Wpisz hasło"
+          :placeholder="$t('login.passwordPlaceholder')"
           class="w-full"
           :ui="{ base: 'h-14 text-base', trailing: 'pe-2' }"
         >
@@ -85,7 +87,7 @@ async function onSubmit(event: FormSubmitEvent<LoginInput>) {
               variant="link"
               size="lg"
               :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-              :aria-label="showPassword ? 'Ukryj hasło' : 'Pokaż hasło'"
+              :aria-label="showPassword ? $t('common.hidePassword') : $t('common.showPassword')"
               :aria-pressed="showPassword"
               aria-controls="password"
               @click="showPassword = !showPassword"
@@ -101,7 +103,7 @@ async function onSubmit(event: FormSubmitEvent<LoginInput>) {
 
       <UButton
         type="submit"
-        label="Zaloguj się"
+        :label="$t('login.submit')"
         size="xl"
         block
         loading-auto

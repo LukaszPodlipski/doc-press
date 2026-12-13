@@ -1,7 +1,7 @@
 export default defineNuxtRouteMiddleware((to) => {
-  const { loggedIn, user } = useUserSession()
+  const { user } = useUserSession()
 
-  if (to.path.startsWith('/panel') && !loggedIn.value) {
+  if (to.path.startsWith('/panel') && !user.value) {
     return navigateTo({ path: '/login', query: { redirect: to.fullPath } })
   }
   if (!user.value) return

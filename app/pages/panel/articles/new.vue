@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'panel', roles: ['doctor'] })
-useSeoMeta({ title: 'Nowy artykuł', robots: 'noindex, nofollow' })
+const { t } = useI18n()
+useSeoMeta({ title: () => t('doctorArticles.new'), robots: 'noindex, nofollow' })
 
 const toast = useToast()
 const state = ref(emptyArticleForm())
@@ -16,12 +17,16 @@ async function saveArticle() {
   try {
     const article = await $fetch('/api/panel/articles', { method: 'POST', body: input })
     markSaved(sent)
-    toast.add({ title: 'Zapisano szkic', description: article.title, icon: 'i-lucide-check' })
+    toast.add({
+      title: t('doctorArticles.draftSaved'),
+      description: article.title,
+      icon: 'i-lucide-check',
+    })
     await navigateTo(`/panel/articles/${article.id}`, { replace: true })
   } catch {
     toast.add({
-      title: 'Nie udało się zapisać szkicu',
-      description: 'Spróbuj ponownie za chwilę.',
+      title: t('doctorArticles.draftSaveFailed'),
+      description: t('common.tryAgainLater'),
       color: 'error',
       icon: 'i-lucide-circle-alert',
     })
@@ -34,19 +39,19 @@ async function saveArticle() {
 <template>
   <UDashboardPanel id="article-new" :ui="{ body: 'gap-0 p-0 sm:p-0' }">
     <template #header>
-      <UDashboardNavbar title="Nowy artykuł" :ui="{ title: 'font-serif text-xl' }">
+      <UDashboardNavbar :title="$t('doctorArticles.new')" :ui="{ title: 'font-serif text-xl' }">
         <template #leading>
           <UButton
             to="/panel/articles"
             icon="i-lucide-arrow-left"
             color="neutral"
             variant="ghost"
-            aria-label="Wróć do listy artykułów"
+            :aria-label="$t('common.backToArticles')"
           />
         </template>
         <template #right>
           <UButton
-            label="Zapisz szkic"
+            :label="$t('doctorArticles.saveDraft')"
             icon="i-lucide-save"
             :loading="saving"
             @click="saveArticle"
